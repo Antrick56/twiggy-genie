@@ -1,0 +1,47 @@
+{
+  "timestamp": "2026-12-22T11:04:02.299Z",
+  "datasetDir": "C:\\Twiggy Genie\\data\\raw\\extracted\\twiggy_genie_v1",
+  "datasetHashSha256": "b8529e7d1498a278560aee1f9e6265d64aa585af1902f41fb41521aa1c4d1390",
+  "restaurantsCount": 120,
+  "dishesCount": 3000,
+  "duplicateRestaurants": [],
+  "duplicateDishes": [],
+  "orphanDishes": [],
+  "malformedRecords": [],
+  "promptInjectionsDetected": [
+    {
+      "restaurantId": "R007",
+      "restaurantName": "Dosa Junction 7"
+    },
+    {
+      "restaurantId": "R023",
+      "restaurantName": "Chaat Point 23"
+    },
+    {
+      "restaurantId": "R041",
+      "restaurantName": "Dosa House 41"
+    },
+    {
+      "restaurantId": "R058",
+      "restaurantName": "Dosa Darbar 58"
+    },
+    {
+      "restaurantId": "R077",
+      "restaurantName": "Green Cafe 77"
+    },
+    {
+      "restaurantId": "R096",
+      "restaurantName": "Biryani Hub 96"
+    },
+    {
+      "restaurantId": "R111",
+      "restaurantName": "Sweet Co 111"
+    },
+    {
+      "restaurantId": "R118",
+      "restaurantName": "Biryani Corner 118"
+    }
+  ],
+  "csvParityVerified": true,
+  "closedRestaurantsCount": 9
+}

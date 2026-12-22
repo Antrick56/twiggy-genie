@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: twiggy-genie-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build --workspace=@twiggy/shared && npm run build --workspace=@twiggy/backend
+    startCommand: node apps/backend/dist/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ORDER_SIM_AUTO_ADVANCE
+        value: "false"
+      - key: CONFIRMATION_TTL_SECONDS
+        value: "600"
+      - key: DATABASE_URL
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false

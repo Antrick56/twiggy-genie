@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+.env
+.env.local
+.env.*.local
+data/local.db
+data/local.db-*
+playwright-report/
+test-results/
+*.log
+.DS_Store

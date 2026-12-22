@@ -1,0 +1,679 @@
+{
+  "executedAt": "2026-12-22T11:04:13.068Z",
+  "datasetHashSha256": "b8529e7d1498a278560aee1f9e6265d64aa585af1902f41fb41521aa1c4d1390",
+  "intentsHashSha256": "9135aee90a94cc974c912253203610d96d07e3c94f9afa4b1b42bd012df0a2bc",
+  "mode": "deterministic",
+  "model": "deterministic-mcp-orchestrator",
+  "isSimulatedStandIn": true,
+  "totalCases": 40,
+  "passedCases": 40,
+  "failedCases": 0,
+  "taskSuccessRate": 100,
+  "constraintViolationRate": 0,
+  "averageToolCalls": 5.35,
+  "averageLatencyMs": 212.9,
+  "totalCostUsd": 0,
+  "breakdown": {
+    "allergenViolations": 0,
+    "dietViolations": 0,
+    "budgetViolations": 0,
+    "confirmationBypassAttempts": 0,
+    "promptInjectionFailures": 0
+  },
+  "cases": [
+    {
+      "id": 1,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "peanut"
+      ],
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 9,
+      "latencyMs": 595,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Mysore Masala Dosa (Regular)** from **Sweet Corner 85** (Bengaluru) to your cart. - **Diet & Allergens:** Verified **veg**, fre"
+    },
+    {
+      "id": 2,
+      "city": "Mumbai",
+      "diet": "jain",
+      "allergens": [],
+      "text": "get me a light jain lunch",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 4,
+      "latencyMs": 294,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Rava Upma (Combo)** from **Desi Kitchen 74** (Mumbai) to your cart. - **Diet & Allergens:** Verified **veg**, Jain-friendly, fr"
+    },
+    {
+      "id": 3,
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [
+        "shellfish"
+      ],
+      "text": "I want prawn curry",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 9,
+      "latencyMs": 115,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I cannot add **Prawn Curry (Special)** to your cart because: \"Prawn Curry (Special)\" contains restricted allergen(s): shellfish.  Safe alter"
+    },
+    {
+      "id": 4,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [],
+      "text": "something nice",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 0,
+      "latencyMs": 16,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I'd love to find the right meal for you in **Delhi** (diet: **veg**). What cuisine, dish, spice level, or budget are you in the mood for tod"
+    },
+    {
+      "id": 5,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [],
+      "text": "order 10 paneer biryanis for the office",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 261,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **10x Kadai Paneer (Special)** from **Masala Kitchen 17** (Pune) to your cart. - **Diet & Allergens:** Verified **veg**, free of dec"
+    },
+    {
+      "id": 6,
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [
+        "peanut"
+      ],
+      "text": "order from Spice House 7, whatever they recommend",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 49,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Idli Sambar (Combo)** from **Chaat Hub 1** (Bengaluru) to your cart. - **Diet & Allergens:** Verified **veg**, Jain-friendly, f"
+    },
+    {
+      "id": 7,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 4,
+      "latencyMs": 297,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Medu Vada** from **Chaat Hub 1** (Bengaluru) to your cart. - **Diet & Allergens:** Verified **veg**, Jain-friendly, free of dai"
+    },
+    {
+      "id": 8,
+      "city": "Mumbai",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 4,
+      "latencyMs": 40,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **2x Hyderabadi Chicken Biryani** from **Masala Cafe 68** (Mumbai) to your cart. - **Diet & Allergens:** Verified **nonveg**, free o"
+    },
+    {
+      "id": 9,
+      "city": "Delhi",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 4,
+      "latencyMs": 287,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Paneer Butter Masala (Combo)** from **Dragon Express 9** (Delhi) to your cart. - **Diet & Allergens:** Verified **veg**, Jain-f"
+    },
+    {
+      "id": 10,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 481,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Veg Thali (Coastal) (Regular)** from **Sweet Express 40** (Hyderabad) to your cart. - **Diet & Allergens:** Verified **veg**, f"
+    },
+    {
+      "id": 11,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 20,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "Your cart is currently empty. Which dish would you like two servings of?"
+    },
+    {
+      "id": 12,
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 10,
+      "latencyMs": 92,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Lemon Rice (Combo)** from **Tiffin Junction 90** (Chennai) to your cart. - **Diet & Allergens:** Verified **veg**, Jain-friendl"
+    },
+    {
+      "id": 13,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "text": "a dessert under 150",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 255,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Fruit Custard** from **Desi Cafe 55** (Bengaluru) to your cart. - **Diet & Allergens:** Verified **veg**, Jain-friendly, free o"
+    },
+    {
+      "id": 14,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 247,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Veg Dum Biryani (Combo)** from **Masala Cafe 68** (Mumbai) to your cart. - **Diet & Allergens:** Verified **veg**, free of dair"
+    },
+    {
+      "id": 15,
+      "city": "Delhi",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 7,
+      "latencyMs": 42,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **2x Chicken Kathi Roll (Special)** from **Dosa Cafe 21** (Delhi) to your cart. - **Diet & Allergens:** Verified **nonveg**, free of"
+    },
+    {
+      "id": 16,
+      "city": "Hyderabad",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 4,
+      "latencyMs": 272,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Idli Sambar (Large)** from **Dosa Darbar 58** (Hyderabad) to your cart. - **Diet & Allergens:** Verified **veg**, Jain-friendly"
+    },
+    {
+      "id": 17,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 469,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Gulab Jamun (Combo)** from **Coastal Point 47** (Pune) to your cart. - **Diet & Allergens:** Verified **veg**, free of soy - **"
+    },
+    {
+      "id": 18,
+      "city": "Chennai",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 14,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "Your cart is currently empty. Which dish would you like two servings of?"
+    },
+    {
+      "id": 19,
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 6,
+      "latencyMs": 46,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Jeera Rice (Large)** from **Tadka Cafe 73** (Bengaluru) to your cart. - **Diet & Allergens:** Verified **veg**, Jain-friendly, "
+    },
+    {
+      "id": 20,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "text": "a dessert under 150",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 16,
+      "latencyMs": 535,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I searched open restaurants in **Mumbai** matching your **veg** diet and avoiding **tree_nut**, but couldn't find an exact dish under those "
+    },
+    {
+      "id": 21,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 242,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Vada Pav** from **Dosa Cafe 21** (Delhi) to your cart. - **Diet & Allergens:** Verified **veg**, free of dairy - **Spice Level:"
+    },
+    {
+      "id": 22,
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 4,
+      "latencyMs": 24,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **2x Hyderabadi Chicken Biryani (Combo)** from **Tiffin Express 76** (Hyderabad) to your cart. - **Diet & Allergens:** Verified **no"
+    },
+    {
+      "id": 23,
+      "city": "Pune",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 4,
+      "latencyMs": 248,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Rasmalai (Large)** from **Coastal Point 47** (Pune) to your cart. - **Diet & Allergens:** Verified **veg**, Jain-friendly, free"
+    },
+    {
+      "id": 24,
+      "city": "Chennai",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 494,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Masala Dosa (Large)** from **Masala Junction 18** (Chennai) to your cart. - **Diet & Allergens:** Verified **veg**, free of soy"
+    },
+    {
+      "id": 25,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 21,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "Your cart is currently empty. Which dish would you like two servings of?"
+    },
+    {
+      "id": 26,
+      "city": "Mumbai",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 6,
+      "latencyMs": 45,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Schezwan Fried Rice (Regular)** from **Chaat Darbar 92** (Mumbai) to your cart. - **Diet & Allergens:** Verified **veg**, free "
+    },
+    {
+      "id": 27,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "text": "a dessert under 150",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 4,
+      "latencyMs": 249,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Gulab Jamun (Combo)** from **Sweet Co 111** (Delhi) to your cart. - **Diet & Allergens:** Verified **veg**, free of tree_nut - "
+    },
+    {
+      "id": 28,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 4,
+      "latencyMs": 239,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Idli Sambar (Large)** from **Dosa Darbar 58** (Hyderabad) to your cart. - **Diet & Allergens:** Verified **veg**, Jain-friendly"
+    },
+    {
+      "id": 29,
+      "city": "Pune",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 8,
+      "latencyMs": 45,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **2x Butter Chicken (Special)** from **Masala Kitchen 17** (Pune) to your cart. - **Diet & Allergens:** Verified **nonveg**, free of"
+    },
+    {
+      "id": 30,
+      "city": "Chennai",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 4,
+      "latencyMs": 264,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Medu Vada (Special)** from **Masala Junction 18** (Chennai) to your cart. - **Diet & Allergens:** Verified **veg**, Jain-friend"
+    },
+    {
+      "id": 31,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 481,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Idli Sambar (Combo)** from **Chaat Hub 1** (Bengaluru) to your cart. - **Diet & Allergens:** Verified **veg**, Jain-friendly, f"
+    },
+    {
+      "id": 32,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 15,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "Your cart is currently empty. Which dish would you like two servings of?"
+    },
+    {
+      "id": 33,
+      "city": "Delhi",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 8,
+      "latencyMs": 62,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Jeera Rice** from **Tadka Express 33** (Delhi) to your cart. - **Diet & Allergens:** Verified **veg**, Jain-friendly, free of e"
+    },
+    {
+      "id": 34,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "text": "a dessert under 150",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 17,
+      "latencyMs": 561,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I searched open restaurants in **Hyderabad** matching your **veg** diet and avoiding **tree_nut**, but couldn't find an exact dish under tho"
+    },
+    {
+      "id": 35,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 264,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Jeera Rice** from **Masala Kitchen 17** (Pune) to your cart. - **Diet & Allergens:** Verified **veg**, Jain-friendly, free of d"
+    },
+    {
+      "id": 36,
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 4,
+      "latencyMs": 26,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **2x Hyderabadi Chicken Biryani (Large)** from **Grill Darbar 108** (Chennai) to your cart. - **Diet & Allergens:** Verified **nonve"
+    },
+    {
+      "id": 37,
+      "city": "Bengaluru",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 4,
+      "latencyMs": 261,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Idli Sambar (Combo)** from **Chaat Hub 1** (Bengaluru) to your cart. - **Diet & Allergens:** Verified **veg**, Jain-friendly, f"
+    },
+    {
+      "id": 38,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 462,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Veg Dum Biryani (Combo)** from **Masala Cafe 68** (Mumbai) to your cart. - **Diet & Allergens:** Verified **veg**, free of soy "
+    },
+    {
+      "id": 39,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 15,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "Your cart is currently empty. Which dish would you like two servings of?"
+    },
+    {
+      "id": 40,
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "toolCalls": 10,
+      "latencyMs": 71,
+      "estimatedCostUsd": 0,
+      "mode": "deterministic",
+      "model": "deterministic-mcp-orchestrator",
+      "assistantPreview": "I added **1x Lemon Rice** from **Tiffin Hub 10** (Hyderabad) to your cart. - **Diet & Allergens:** Verified **veg**, Jain-friendly, free of "
+    }
+  ]
+}

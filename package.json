@@ -1,0 +1,28 @@
+{
+  "name": "twiggy-genie",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Twiggy Genie — AI-Powered Conversational Food Ordering Platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c green,cyan \"npm run dev --workspace=@twiggy/backend\" \"npm run dev --workspace=@twiggy/frontend\"",
+    "build": "npm run build --workspace=@twiggy/shared && npm run build --workspace=@twiggy/backend && npm run build --workspace=@twiggy/frontend",
+    "typecheck": "npm run typecheck --workspace=@twiggy/shared && npm run typecheck --workspace=@twiggy/backend && npm run typecheck --workspace=@twiggy/frontend",
+    "ingest": "npm run ingest --workspace=@twiggy/backend",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "eval": "tsx evaluations/run-eval.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^24.10.0",
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vitest": "^4.1.0"
+  }
+}
