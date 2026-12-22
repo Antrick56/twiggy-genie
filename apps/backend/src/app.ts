@@ -21,6 +21,7 @@ export interface AppContext {
 
 export function createApp(db: DbClient, options?: { publicBaseUrl?: string }): AppContext {
   const app = express();
+  app.set('trust proxy', 1);
   let publicBaseUrl = options?.publicBaseUrl ?? config.publicApiUrl;
 
   app.use(
@@ -70,7 +71,14 @@ export function createApp(db: DbClient, options?: { publicBaseUrl?: string }): A
         dbDialect: db.dialect,
         restaurants: Number(rCount?.cnt ?? 0),
         dishes: Number(dCount?.cnt ?? 0),
-        aiMode: config.openaiApiKey || config.googleApiKey || config.anthropicApiKey ? 'llm' : 'deterministic',
+        aiMode:
+          config.aiGatewayApiKey ||
+          config.vercelOidcToken ||
+          config.openaiApiKey ||
+          config.googleApiKey ||
+          config.anthropicApiKey
+            ? 'llm'
+            : 'deterministic',
         timestamp: new Date().toISOString(),
       });
     } catch (err) {
@@ -108,7 +116,8 @@ export function createApp(db: DbClient, options?: { publicBaseUrl?: string }): A
 
     try {
       const hostHeader = req.get('host');
-      const protocol = req.protocol || 'http';
+      const forwardedProto = req.get('x-forwarded-proto')?.split(',')[0]?.trim();
+      const protocol = forwardedProto || req.protocol || 'http';
       const dynamicBaseUrl = hostHeader ? `${protocol}://${hostHeader}` : publicBaseUrl;
       const mcpUrl = `${dynamicBaseUrl.replace(/\/$/, '')}/mcp`;
 

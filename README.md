@@ -21,8 +21,8 @@ Twiggy Genie is an AI-powered conversational food-ordering platform built on a s
 
 - **Frontend:** React 19, TypeScript, Tailwind CSS v4, Vite, React Router, Lucide React
 - **Backend & MCP:** Node.js 24, Express 5, Zod, `@modelcontextprotocol/sdk` (`StreamableHTTPServerTransport`)
-- **AI Agent:** Vercel AI SDK (`ai`, `@ai-sdk/mcp`, `@ai-sdk/openai`, `@ai-sdk/google`, `@ai-sdk/anthropic`) + deterministic MCP orchestrator fallback
-- **Database:** PostgreSQL / Supabase RLS (`supabase/migrations/001_initial_schema.sql`) + zero-config `node:sqlite` (`data/local.db`) local persistence
+- **AI Agent:** Vercel AI SDK (`ai`, `@ai-sdk/mcp`, `@ai-sdk/gateway`, `@ai-sdk/openai`, `@ai-sdk/google`, `@ai-sdk/anthropic`) + deterministic MCP orchestrator fallback
+- **Database:** PostgreSQL / Supabase RLS (`supabase/migrations/001_initial_schema.sql`, `supabase/migrations/002_rls_initplan_and_fk_indexes.sql`) + zero-config `node:sqlite` (`data/local.db`) local persistence
 - **Testing & Evals:** Vitest, Supertest, Playwright, and 40-intent evaluation runner
 
 See [ARCHITECTURE.md](ARCHITECTURE.md), [TECH_STACK.md](TECH_STACK.md), [SECURITY.md](SECURITY.md), [API.md](API.md), [EVALUATION.md](EVALUATION.md), and [DEPLOYMENT.md](DEPLOYMENT.md).
@@ -41,7 +41,7 @@ npm install
 cp .env.example .env
 ```
 
-*(Optional)* Set `DATABASE_URL` for PostgreSQL/Supabase and an LLM API key (`OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, or `ANTHROPIC_API_KEY`). Without them, Twiggy Genie runs locally using `data/local.db` (`node:sqlite`) and the deterministic MCP orchestrator.
+*(Optional)* Set `DATABASE_URL` for PostgreSQL/Supabase and an LLM API key (`AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, or `ANTHROPIC_API_KEY`). Without them, Twiggy Genie runs locally using `data/local.db` (`node:sqlite`) and the deterministic MCP orchestrator.
 
 ### 2. Ingest the dataset
 
@@ -88,7 +88,7 @@ npm run dev
 ```bash
 npm run typecheck    # TypeScript verification across all workspaces
 npm run build        # Production build (shared, backend, frontend)
-npm test             # Unit, API, security, and MCP integration tests (15/15 passing)
+npm test             # Unit, API, security, and MCP integration tests (16/16 passing)
 npm run test:e2e     # Playwright browser end-to-end journey tests
 npm run eval         # 40-intent evaluation runner -> evaluations/results/latest.{json,md}
 ```
@@ -97,4 +97,4 @@ npm run eval         # 40-intent evaluation runner -> evaluations/results/latest
 
 - **Simulated AI Stand-In Without API Key:** When no external LLM key is provided, chat runs on `deterministic-mcp-orchestrator` (all MCP calls, DB transactions, and guardrails remain 100% live).
 - **Distance-Based ETA:** Delivery ETA is estimated from `prep_minutes` plus Haversine travel approximation and is explicitly presented as an estimate, not a guarantee.
-- **Deployment:** Production deployment manifests (`vercel.json`, `render.yaml`, `Dockerfile`, `supabase/migrations/001_initial_schema.sql`) are ready; live cloud deployment requires target platform credentials (Vercel, Render/Railway, Supabase).
+- **Deployment:** Production deployment manifests (`vercel.json`, `api/index.ts`, `render.yaml`, `Dockerfile`, and `supabase/migrations/*.sql`) are configured; live cloud deployment requires configuring `DATABASE_URL` and billing/provider keys in the target platform environment.

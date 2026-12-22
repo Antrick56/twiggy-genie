@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { Pool, type PoolClient } from 'pg';
 import { config } from '../config.js';
 
@@ -53,11 +53,11 @@ class SqliteExecutor implements DbExecutor {
 class SqliteDbClient extends SqliteExecutor implements DbClient {
   readonly dialect = 'sqlite' as const;
 
-  constructor(dbPath: string) {
+  constructor(dbPath: string, DatabaseSyncCtor: typeof DatabaseSync) {
     if (dbPath !== ':memory:') {
       fs.mkdirSync(path.dirname(dbPath), { recursive: true });
     }
-    const db = new DatabaseSync(dbPath);
+    const db = new DatabaseSyncCtor(dbPath);
     db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
     super(db);
   }
@@ -135,15 +135,26 @@ class PgDbClient extends PgExecutor implements DbClient {
 
 export async function createDbClient(options?: { sqlitePath?: string; databaseUrl?: string }): Promise<DbClient> {
   const dbUrl = options?.databaseUrl ?? config.databaseUrl;
-  const client: DbClient = dbUrl
-    ? new PgDbClient(dbUrl)
-    : new SqliteDbClient(options?.sqlitePath ?? config.sqlitePath);
+  let client: DbClient;
+  if (dbUrl) {
+    client = new PgDbClient(dbUrl);
+  } else {
+    const { DatabaseSync } = await import('node:sqlite');
+    client = new SqliteDbClient(options?.sqlitePath ?? config.sqlitePath, DatabaseSync);
+  }
 
   await initSchema(client);
   return client;
 }
 
 export async function initSchema(db: DbClient): Promise<void> {
+  if (db.dialect === 'postgres') {
+    const existing = await db.get<{ reg: string | null }>("SELECT to_regclass('public.restaurants')::text AS reg");
+    if (existing?.reg) {
+      return;
+    }
+  }
+
   const statements = [
     `CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,

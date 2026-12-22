@@ -8,6 +8,7 @@
     "apps/*"
   ],
   "scripts": {
+    "postinstall": "npm run build --workspace=@twiggy/shared",
     "dev": "concurrently -n api,web -c green,cyan \"npm run dev --workspace=@twiggy/backend\" \"npm run dev --workspace=@twiggy/frontend\"",
     "build": "npm run build --workspace=@twiggy/shared && npm run build --workspace=@twiggy/backend && npm run build --workspace=@twiggy/frontend",
     "typecheck": "npm run typecheck --workspace=@twiggy/shared && npm run typecheck --workspace=@twiggy/backend && npm run typecheck --workspace=@twiggy/frontend",

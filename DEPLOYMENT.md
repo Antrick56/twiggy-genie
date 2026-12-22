@@ -2,15 +2,15 @@
 
 ## Architecture Targets
 
-- **Database:** Supabase PostgreSQL (apply `supabase/migrations/001_initial_schema.sql`)
-- **Backend & MCP Server:** Render (`render.yaml`) or Railway / Docker (`Dockerfile`)
-- **Frontend:** Vercel (`vercel.json`)
+- **Database:** Supabase PostgreSQL (apply `supabase/migrations/001_initial_schema.sql` and `002_rls_initplan_and_fk_indexes.sql`)
+- **Backend & MCP Server:** Vercel Serverless (`api/index.ts` via `vercel.json`), Render (`render.yaml`), or Railway / Docker (`Dockerfile`)
+- **Frontend:** Vercel (`vercel.json` builds `apps/frontend/dist`)
 
 ## 1. Database Setup (Supabase)
 
 1. Create a Supabase project.
-2. Run `supabase/migrations/001_initial_schema.sql` in the Supabase SQL Editor.
-3. Copy the PostgreSQL connection string (`DATABASE_URL`).
+2. Apply `supabase/migrations/001_initial_schema.sql` and `supabase/migrations/002_rls_initplan_and_fk_indexes.sql` in Supabase.
+3. Copy the PostgreSQL connection string (`DATABASE_URL` — use the Transaction Pooler URI for serverless deployments).
 4. Run dataset ingestion against production DB:
    ```bash
    DATABASE_URL="postgresql://..." npm run ingest
@@ -29,7 +29,7 @@ Required environment variables:
 - `FRONTEND_ORIGIN=https://<your-vercel-domain>.vercel.app`
 - `PUBLIC_API_URL=https://<your-render-service>.onrender.com`
 - `ORDER_SIM_AUTO_ADVANCE=false` (or `true` for live demo auto-progression)
-- Optional LLM provider key: `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, or `ANTHROPIC_API_KEY`
+- Optional LLM provider key: `AI_GATEWAY_API_KEY` (with `AI_PROVIDER=gateway`, `AI_GATEWAY_MODEL=openai/gpt-4o-mini`), `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, or `ANTHROPIC_API_KEY`
 
 Verify backend health & MCP endpoint after deployment:
 
@@ -40,10 +40,6 @@ curl -X POST https://<your-backend>/api/eval/token \
   -d '{"diet":"veg","allergens":["peanuts"],"city":"Chennai","budget":500}'
 ```
 
-## 3. Frontend Deployment (Vercel)
+## 3. Unified or Frontend Deployment (Vercel)
 
-`vercel.json` builds `@twiggy/shared` and `@twiggy/frontend` and serves SPA routes cleanly.
-
-Required Vercel environment variable:
-
-- `VITE_API_BASE_URL=https://<your-render-service>.onrender.com`
+`vercel.json` builds `@twiggy/shared`, `@twiggy/backend`, and `@twiggy/frontend`, serves the Vite SPA from `apps/frontend/dist`, and rewrites `/api/*`, `/mcp`, and `/health` to the serverless Express entrypoint `api/index.ts` (if deploying the backend separately on Render/Railway instead, set `VITE_API_BASE_URL=https://<your-render-service>.onrender.com`).

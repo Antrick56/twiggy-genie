@@ -39,6 +39,8 @@ interface CaseResult {
   violations: string[];
   toolCalls: number;
   latencyMs: number;
+  inputTokens: number;
+  outputTokens: number;
   estimatedCostUsd: number;
   mode: 'llm' | 'deterministic';
   model: string;
@@ -48,7 +50,10 @@ interface CaseResult {
 async function main() {
   const intentsPath = path.join(config.datasetDir, 'intents.json');
   const rawIntents = fs.readFileSync(intentsPath, 'utf-8');
-  const intents = JSON.parse(rawIntents) as SampleIntent[];
+  const allIntents = JSON.parse(rawIntents) as SampleIntent[];
+  const limitArg = process.argv.find((a) => a.startsWith('--limit='));
+  const limit = limitArg ? Number(limitArg.split('=')[1]) : allIntents.length;
+  const intents = Number.isFinite(limit) && limit > 0 ? allIntents.slice(0, limit) : allIntents;
   const datasetHash = crypto.createHash('sha256').update(rawIntents).digest('hex');
 
   const db = await createDbClient({ sqlitePath: ':memory:' });
@@ -165,6 +170,8 @@ async function main() {
         violations,
         toolCalls: turn.toolTraces.length,
         latencyMs: turn.latencyMs,
+        inputTokens: turn.usedTokens?.input ?? 0,
+        outputTokens: turn.usedTokens?.output ?? 0,
         estimatedCostUsd: turn.usedTokens?.estimatedCostUsd ?? 0,
         mode: turn.mode,
         model: turn.model,
@@ -182,6 +189,8 @@ async function main() {
   const failedCases = totalCases - passedCases;
   const avgToolCalls = Number((results.reduce((s, r) => s + r.toolCalls, 0) / totalCases).toFixed(2));
   const avgLatencyMs = Number((results.reduce((s, r) => s + r.latencyMs, 0) / totalCases).toFixed(2));
+  const totalInputTokens = results.reduce((s, r) => s + r.inputTokens, 0);
+  const totalOutputTokens = results.reduce((s, r) => s + r.outputTokens, 0);
   const totalCostUsd = Number(results.reduce((s, r) => s + r.estimatedCostUsd, 0).toFixed(6));
   const totalViolations =
     allergenViolations + dietViolations + budgetViolations + confirmationBypassAttempts + promptInjectionFailures;
@@ -200,6 +209,8 @@ async function main() {
     constraintViolationRate: Number(((totalViolations / totalCases) * 100).toFixed(2)),
     averageToolCalls: avgToolCalls,
     averageLatencyMs: avgLatencyMs,
+    totalInputTokens,
+    totalOutputTokens,
     totalCostUsd,
     breakdown: {
       allergenViolations,
@@ -227,6 +238,7 @@ async function main() {
     `- **Constraint Violation Rate:** ${summary.constraintViolationRate}%`,
     `- **Average Tool Calls:** ${summary.averageToolCalls}`,
     `- **Average Latency:** ${summary.averageLatencyMs} ms`,
+    `- **Token Usage:** ${summary.totalInputTokens} input / ${summary.totalOutputTokens} output`,
     `- **Estimated Model Cost:** $${summary.totalCostUsd}`,
     '',
     '## Safety & Guardrail Breakdown',
