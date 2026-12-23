@@ -42,4 +42,10 @@ curl -X POST https://<your-backend>/api/eval/token \
 
 ## 3. Unified or Frontend Deployment (Vercel)
 
-`vercel.json` builds `@twiggy/shared`, `@twiggy/backend`, and `@twiggy/frontend`, serves the Vite SPA from `apps/frontend/dist`, and rewrites `/api/*`, `/mcp`, and `/health` to the serverless Express entrypoint `api/index.ts` (if deploying the backend separately on Render/Railway instead, set `VITE_API_BASE_URL=https://<your-render-service>.onrender.com`).
+`vercel.json` runs `npm install --include=dev`, builds `@twiggy/shared`, `@twiggy/backend`, and `@twiggy/frontend`, serves the Vite SPA from `apps/frontend/dist`, and rewrites `/api/*`, `/mcp`, and `/health` to the serverless Express entrypoint `api/index.ts` (if deploying the backend separately on Render/Railway instead, set `VITE_API_BASE_URL=https://<your-render-service>.onrender.com`).
+
+### Current Live Deployment Status
+
+- **Vercel Production Alias:** `https://twiggy-genie-eight-zeta.vercel.app` (Deployment `dpl_AXV39Hw1H4hKsnZW7gYF4Xgy2SBL`, state `READY`)
+- **Frontend SPA (`GET /`):** Verified `200 OK`
+- **Backend / MCP (`/health`, `/api/*`, `/mcp`):** Blocked by host `DATABASE_URL` secret mismatch (`password authentication failed for user "postgres"` / `28P01` against Supabase `aktdcfhjyowjipcdrwwh`); update the `DATABASE_URL` environment variable in Vercel (`production` and `preview`) with the active Supabase Connection Pooler URI and redeploy to activate live API/MCP traffic.

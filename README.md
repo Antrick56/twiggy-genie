@@ -17,9 +17,12 @@ An AI-powered conversational food-ordering platform built on a security-first Mo
   <img src="https://img.shields.io/badge/Vite-7.3-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite 7.3" />
 </p>
 
-[Repository](https://github.com/Antrick56/twiggy-genie) · [Architecture](#system-architecture) · [MCP Integration](#mcp-integration) · [API Reference](#api-documentation) · [Security](#security)
+[Repository](https://github.com/Antrick56/twiggy-genie) · [Live Frontend (Vercel)](https://twiggy-genie-eight-zeta.vercel.app) · [Architecture](#system-architecture) · [MCP Integration](#mcp-integration) · [API Reference](#api-documentation) · [Security](#security)
 
-> **Deployment & Evaluation Status:** Source code and Supabase schema/dataset (`120` restaurants, `3,000` dishes) are ready; live Vercel deployment and live LLM evaluation await `DATABASE_URL` and AI Gateway billing verification in the host environment.
+> **Deployment & Evaluation Status:**
+> - **Supabase PostgreSQL (`aktdcfhjyowjipcdrwwh`):** Migrated with Row Level Security (`0` security lints) and seeded with **120 restaurants** and **3,000 dishes**.
+> - **Live LLM Benchmark (`npm run eval`):** Executed all **40 / 40 intents** with live `google/gemini-3.5-flash-lite` — **38 / 40 passed (`95%`)**, `0` allergen/diet/confirmation/prompt-injection violations ([EVALUATION.md](EVALUATION.md)).
+> - **Vercel Production (`https://twiggy-genie-eight-zeta.vercel.app`):** Build `READY` (`dpl_AXV39Hw1H4hKsnZW7gYF4Xgy2SBL`) and serving the React SPA (`200 OK`); `/health` and `/api/*` await updating Vercel's `DATABASE_URL` secret with the valid Supabase Postgres password (`28P01` auth failure).
 
 </div>
 
@@ -460,11 +463,11 @@ npm run eval         # Execute 40-intent benchmark -> evaluations/results/latest
 
 | Check | Scope / Cases | Verified Result | Notes |
 |---|---|---|---|
-| `npm run typecheck` | `@twiggy/shared`, `@twiggy/backend`, `@twiggy/frontend` | **Passed** (`0` TS errors) | Verified after backend & Vercel configuration updates |
+| `npm run typecheck` | `@twiggy/shared`, `@twiggy/backend`, `@twiggy/frontend` | **Passed** (`0` TS errors) | Re-verified after Vercel ESM & build updates |
 | `npm run build` | `tsc` builds + Vite production bundle | **Passed** | Built `apps/frontend/dist/index.html` + CSS (`26.80 kB`) & JS (`330.96 kB`) bundles |
-| `npm test` (Vitest) | `3` suites, `16` tests (`guardrails.unit`: 7, `api-and-security`: 6, `mcp.integration`: 3) | **16 / 16 Passed** (`1.47s`) | Runs hermetically with deterministic MCP orchestrator under `VITEST=true` |
-| `npm run eval` | All `40 / 40` intents (`evaluations/results/latest.json`) | **40 / 40 Passed** (`100%` success, `0%` violations) | Recorded with `deterministic-mcp-orchestrator` (`isSimulatedStandIn: true`, `5.35` avg tool calls, `212.9 ms` avg latency); live LLM eval pending gateway billing |
-| `npm run test:e2e` (Playwright) | `1` full-stack UI journey (`tests/e2e/app.spec.ts`) | **Failed (`403`)** when `.env` targets unverified AI Gateway | Succeeds in deterministic mode (without gateway billing error) or once AI Gateway billing / direct LLM key is verified |
+| `npm test` (Vitest) | `3` suites, `16` tests (`guardrails.unit`: 7, `api-and-security`: 6, `mcp.integration`: 3) | **16 / 16 Passed** (`3.80s`) | Runs hermetically with deterministic MCP orchestrator under `VITEST=true` |
+| `npm run eval` | All `40 / 40` intents (`evaluations/results/latest.json`) | **38 / 40 Passed** (`95%` success, `5%` violation rate) | Live `google/gemini-3.5-flash-lite` execution (`0` allergen/diet/confirmation/injection violations, `4.25` avg tool calls, `9288.5 ms` avg latency, `926,593` input / `6,991` output tokens, `$0` free tier) |
+| `npm run test:e2e` (Playwright) | `1` full-stack UI journey (`tests/e2e/app.spec.ts`) | **1 / 1 Passed** (`7.8s`) | Verified locally in deterministic mode (without external LLM billing block) |
 
 ---
 
@@ -478,10 +481,11 @@ npm run eval         # Execute 40-intent benchmark -> evaluations/results/latest
 ### 2. Unified Vercel Deployment (`vercel.json`)
 
 [vercel.json](vercel.json) configures a single-origin production deployment:
-- **Install & Build:** `npm install` triggers `postinstall` (`npm run build --workspace=@twiggy/shared`), followed by `npm run build` outputting the static React SPA to `apps/frontend/dist`.
-- **Serverless Express & MCP:** [api/index.ts](api/index.ts) wraps [apps/backend/src/vercel.ts](apps/backend/src/vercel.ts) as a Vercel Function (`maxDuration: 60`) with `app.set('trust proxy', 1)` and `x-forwarded-proto` resolution so `/api/chat` reaches `/mcp` over HTTPS.
+- **Install & Build:** `npm install --include=dev` triggers `postinstall` (`npm run build --workspace=@twiggy/shared`), followed by `npm run build` outputting the static React SPA to `apps/frontend/dist`.
+- **Serverless Express & MCP:** [api/index.ts](api/index.ts) wraps [apps/backend/src/vercel.ts](apps/backend/src/vercel.ts) as an ESM Vercel Function (`maxDuration: 60`) with `app.set('trust proxy', 1)` and `x-forwarded-proto` resolution so `/api/chat` reaches `/mcp` over HTTPS.
 - **Rewrites:** Routes `/api/(.*)`, `/mcp`, `/mcp/(.*)`, and `/health` to `/api/index`, with SPA fallback to `/index.html`.
-- **Required Vercel Environment Variables:** `DATABASE_URL` (Supabase Transaction Pooler URI), `AUTH_SECRET`, `NODE_ENV=production`, `ORDER_SIM_AUTO_ADVANCE=false`, plus AI Gateway (`AI_PROVIDER=gateway`, `AI_GATEWAY_API_KEY`, `AI_GATEWAY_MODEL`) or direct LLM provider keys.
+- **Required Vercel Environment Variables:** `DATABASE_URL` (Supabase Transaction Pooler URI), `AUTH_SECRET`, `NODE_ENV=production`, `ORDER_SIM_AUTO_ADVANCE=false`, plus LLM provider configuration (`AI_PROVIDER=google`, `AI_MODEL=gemini-3.5-flash-lite`, `GOOGLE_GENERATIVE_AI_API_KEY`, or AI Gateway / OpenAI / Anthropic keys).
+- **Current Live Status:** Deployment `dpl_AXV39Hw1H4hKsnZW7gYF4Xgy2SBL` is `READY` at `https://twiggy-genie-eight-zeta.vercel.app` (`GET /` returns `200 OK`); backend endpoints await correcting the `DATABASE_URL` password in Vercel (`28P01` Postgres auth failure).
 
 ### 3. Alternative Backend Hosting (Render / Docker)
 
@@ -507,9 +511,8 @@ Full details are documented in [SECURITY.md](SECURITY.md). Key implemented contr
 
 Genuine remaining work based on the current repository state:
 
-- [ ] Activate Vercel AI Gateway billing verification (or configure a funded LLM provider key) and run `npm run eval` across all 40 intents against live models, updating `evaluations/results/latest.{json,md}` with live latency and token costs.
-- [ ] Add `DATABASE_URL` (Supabase Transaction Pooler URI) to Vercel Environment Variables, complete the first live Vercel deployment, and verify `/health`, `/api/*`, `/mcp`, and the web UI in production.
-- [ ] Re-run Playwright (`npm run test:e2e`) against a funded LLM / deterministic test environment to verify browser E2E CI status.
+- [ ] Update the Vercel `DATABASE_URL` secret with a valid Supabase Postgres Pooler URI and verify `/health`, `/api/*`, and `/mcp` in production (current `dpl_AXV39Hw1H4hKsnZW7gYF4Xgy2SBL` hits Postgres `28P01` password auth failure).
+- [ ] Improve agent prompt/cart handling for live LLM strict delivery-inclusive budgets (`Intent #13`: `₹153` vs `₹150`) and multi-item bulk preview thresholds (`Intent #5`).
 - [ ] Replace the simulated order lifecycle (`ORDER_SIM_AUTO_ADVANCE` / `/advance`) with live restaurant POS webhooks, payment gateway integration, and real-time courier geolocation tracking when moving beyond evaluation/demo environments.
 - [ ] Add an explicit open-source `LICENSE` file to the repository root.
 
