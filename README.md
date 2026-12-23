@@ -43,7 +43,7 @@ All critical safety checks—dietary enforcement, allergen inference, closed-res
 
 ## Key Features
 
-- **Conversational Food Discovery (`/api/chat`):** Multi-turn assistant streaming SSE `trace`, `text`, `state`, and `done` events via `@ai-sdk/mcp` + Vercel AI SDK (`gateway`, OpenAI, Google Gemini, Anthropic), with an automatic deterministic MCP orchestrator fallback when no external model key is configured.
+- **Conversational Food Discovery (`/api/chat`):** Multi-turn assistant streaming SSE `trace`, `text`, `state`, and `done` events via `@ai-sdk/mcp` + Vercel AI SDK (`@ai-sdk/google` `gemini-3.5-flash-lite`, OpenAI, or Anthropic), with an automatic deterministic MCP orchestrator fallback when no external model key is configured.
 - **Restaurant & Menu Search:** Filter across **120 restaurants** and **3,000 dishes** in **6 cities** (`Bengaluru`, `Mumbai`, `Delhi`, `Hyderabad`, `Chennai`, `Pune`) by cuisine, rating, price band, open status, budget, delivery ETA, spice level, diet, Jain compatibility, and allergens.
 - **Deterministic Diet & Allergen Guardrails:** Enforces `veg`, `nonveg`, `jain`, and `eggetarian` diets plus normalized allergen rules (`peanut`, `tree_nut`, `dairy`, `gluten`, `soy`, `egg`, `shellfish`) using ingredient alias inference (`ALLERGEN_ALIASES`) and fail-closed checks when dish metadata is missing.
 - **Synchronized Cart Management:** Server-computed subtotals, distance-based delivery fees, Haversine ETA approximations (`prep_minutes + travelMinutes`), single-restaurant cart enforcement, budget tracking, and automatic cart-version increments on mutations.
@@ -64,7 +64,7 @@ flowchart LR
     U --> Ext["External MCP Client<br/>Claude Desktop / Cursor / Inspector"]
 
     Web -->|"SSE POST /api/chat & REST /api/*"| Agent["Genie AI Agent<br/>@ai-sdk/mcp + streamText"]
-    Agent -->|"AI Gateway / Provider API<br/>or Deterministic Fallback"| LLM["AI Model<br/>gpt-4o-mini / Gemini / Claude"]
+    Agent -->|"Direct Provider API<br/>or Deterministic Fallback"| LLM["AI Model<br/>gemini-3.5-flash-lite / OpenAI / Claude"]
     LLM <-->|"Tool Calls"| Agent
 
     Agent -->|"Bearer + Streamable HTTP /mcp"| MCP["MCP Server<br/>@modelcontextprotocol/sdk (8 Tools)"]
@@ -87,7 +87,7 @@ flowchart LR
 | **Frontend** | React `^19.1.0`, React Router DOM `^7.5.0`, Tailwind CSS `^4.1.0`, Vite `v7.3.8`, Lucide React `^0.511.0`, `@ai-sdk/react ^4.0.213` | SPA built to `apps/frontend/dist` |
 | **Backend API** | Express `^5.3.0`, Zod `^3.25.76`, Helmet `^8.1.0`, CORS `^2.8.5` | REST + SSE server with `scrypt` & SHA-256 token auth |
 | **MCP Server** | `@modelcontextprotocol/sdk ^1.32.3` | Stateless `StreamableHTTPServerTransport` at `/mcp` |
-| **AI Agent** | `ai ^7.1.17`, `@ai-sdk/mcp ^2.0.121`, `@ai-sdk/gateway` (via `ai`), `@ai-sdk/openai ^3.0.0`, `@ai-sdk/google ^3.0.0`, `@ai-sdk/anthropic ^3.0.0` | Multi-provider routing + deterministic MCP orchestrator fallback |
+| **AI Agent** | `ai ^7.1.17`, `@ai-sdk/mcp ^2.0.121`, `@ai-sdk/google ^3.0.0`, `@ai-sdk/openai ^3.0.0`, `@ai-sdk/anthropic ^3.0.0` | Direct provider routing + deterministic MCP orchestrator fallback |
 | **Database** | PostgreSQL (`pg ^8.14.1`) / Supabase (Postgres 17 + RLS), `node:sqlite` | Auto-selects Postgres via `DATABASE_URL` or SQLite locally |
 | **Testing & Evals** | Vitest `^4.1.0`, Supertest `^7.1.0`, Playwright `^1.58.2`, `tsx ^4.19.3` | Unit, API/security, MCP integration, E2E, 40-intent eval runner |
 | **Deployment** | Vercel (`vercel.json`, `api/index.ts`), Render (`render.yaml`), Docker (`Dockerfile`), Supabase SQL migrations | Unified Vercel SPA + Serverless Express or standalone container |
@@ -258,14 +258,11 @@ Refer to [.env.example](.env.example) for a safe starter template. Never commit 
 | `CONFIRMATION_TTL_SECONDS` | `600` | No | Expiration window in seconds for `preview_order` confirmations |
 | `ORDER_SIM_AUTO_ADVANCE` | `false` | No | Enables timed automatic order status transitions (`true` / `false`) |
 | `DATASET_DIR` | `data/raw/extracted/twiggy_genie_v1` | No | Path to canonical dataset files |
-| `AI_PROVIDER` | `gateway` \| `openai` \| `google` \| `anthropic` | No | Preferred AI provider (omitted auto-detects keys; none uses deterministic fallback) |
-| `AI_GATEWAY_API_KEY` | `<vercel-ai-gateway-key>` | Optional | Vercel AI Gateway API key |
-| `AI_GATEWAY_MODEL` | `openai/gpt-4o-mini` | No | Model slug routed through Vercel AI Gateway |
-| `VERCEL_OIDC_TOKEN` | `<auto-injected-on-vercel>` | Optional | Vercel OIDC token for AI Gateway authentication on deployments |
+| `AI_PROVIDER` | `google` \| `openai` \| `anthropic` | No | Preferred AI provider (omitted auto-detects keys; none uses deterministic fallback) |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | `<google-ai-key>` | Production | Direct Google Gemini provider key |
 | `OPENAI_API_KEY` | `<openai-api-key>` | Optional | Direct OpenAI provider key |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | `<google-ai-key>` | Optional | Direct Google Gemini provider key |
 | `ANTHROPIC_API_KEY` | `<anthropic-api-key>` | Optional | Direct Anthropic provider key |
-| `AI_MODEL` | `gpt-4o-mini` | No | Override model name for direct or gateway provider |
+| `AI_MODEL` | `gemini-3.5-flash-lite` | No | Override model name for configured provider |
 | `VITE_API_BASE_URL` | `http://localhost:4000` (empty for same-origin Vercel) | No | Frontend API base URL override at Vite build time |
 
 ---
