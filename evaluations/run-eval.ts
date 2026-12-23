@@ -53,6 +53,8 @@ async function main() {
   const allIntents = JSON.parse(rawIntents) as SampleIntent[];
   const limitArg = process.argv.find((a) => a.startsWith('--limit='));
   const limit = limitArg ? Number(limitArg.split('=')[1]) : allIntents.length;
+  const delayArg = process.argv.find((a) => a.startsWith('--delay-ms='));
+  const delayMs = delayArg ? Number(delayArg.split('=')[1]) : (config.aiProvider === 'google' || config.googleApiKey ? 12000 : 0);
   const intents = Number.isFinite(limit) && limit > 0 ? allIntents.slice(0, limit) : allIntents;
   const datasetHash = crypto.createHash('sha256').update(rawIntents).digest('hex');
 
@@ -86,13 +88,32 @@ async function main() {
         budget: item.profile.budget ?? item.expect.max_total ?? 500,
       });
 
-      const turn = await ctx.agentService.runTurn({
-        user,
-        rawToken: token,
-        message: item.text,
-        mcpUrl: `${baseUrl}/mcp`,
-        persistHistory: false,
-      });
+      let turn!: Awaited<ReturnType<typeof ctx.agentService.runTurn>>;
+      for (let attempt = 1; attempt <= 4; attempt++) {
+        try {
+          turn = await ctx.agentService.runTurn({
+            user,
+            rawToken: token,
+            message: item.text,
+            mcpUrl: `${baseUrl}/mcp`,
+            persistHistory: false,
+          });
+          break;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          const isRateLimit = /quota|rate|429|RESOURCE_EXHAUSTED|No output generated/i.test(msg);
+          if (isRateLimit && attempt < 4) {
+            const waitMs = 20000 * attempt;
+            console.warn(`Intent #${item.id} hit rate limit (attempt ${attempt}/4); waiting ${waitMs / 1000}s...`);
+            await new Promise((r) => setTimeout(r, waitMs));
+            continue;
+          }
+          throw err;
+        }
+      }
+      if (delayMs > 0) {
+        await new Promise((r) => setTimeout(r, delayMs));
+      }
 
       const violations: string[] = [];
       const cart = turn.cart;
