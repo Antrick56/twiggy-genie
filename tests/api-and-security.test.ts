@@ -375,4 +375,65 @@ describe('Commerce API, Auth, Confirmation Security & Order Lifecycle Tests', ()
       .send({ dishId: eggDishId, quantity: 1 });
     expect(eggOk.status).toBe(200);
   });
+
+  it('supports mode=set cart quantity semantics, dish-name search, strict CORS, CSP, and query validation', async () => {
+    const tokRes = await request(ctx.app)
+      .post('/api/eval/token')
+      .send({ diet: 'veg', allergens: [], city: 'Pune', budget: 500 });
+    const token = tokRes.body.token as string;
+
+    // 1. CORS rejects untrusted origins and CSP is enabled
+    const evilCors = await request(ctx.app)
+      .get('/health')
+      .set('Origin', 'https://evil-attacker.example');
+    expect(evilCors.headers['access-control-allow-origin']).toBeUndefined();
+    expect(evilCors.headers['content-security-policy']).toBeTruthy();
+
+    // 2. Trusted Vercel preview origin is allowed without credentials
+    const goodCors = await request(ctx.app)
+      .get('/health')
+      .set('Origin', 'https://twiggy-genie-eight-zeta.vercel.app');
+    expect(goodCors.headers['access-control-allow-origin']).toBe('https://twiggy-genie-eight-zeta.vercel.app');
+    expect(goodCors.headers['access-control-allow-credentials']).toBeUndefined();
+
+    // 3. Invalid numeric query params rejected with 400
+    const badRating = await request(ctx.app)
+      .get('/api/restaurants?minRating=abc')
+      .set('Authorization', `Bearer ${token}`);
+    expect(badRating.status).toBe(400);
+    expect(badRating.body.error).toBe('VALIDATION_ERROR');
+
+    const badLimit = await request(ctx.app)
+      .get('/api/restaurants?limit=999')
+      .set('Authorization', `Bearer ${token}`);
+    expect(badLimit.status).toBe(400);
+
+    // 4. Dish-name matching in restaurant search (Paneer Biryani does not exist in Pune; Paneer Butter Masala does)
+    const missingDishSearch = await request(ctx.app)
+      .get('/api/restaurants?city=Pune&query=paneer%20biryani')
+      .set('Authorization', `Bearer ${token}`);
+    expect(missingDishSearch.status).toBe(200);
+    expect(missingDishSearch.body.restaurants.length).toBe(0);
+
+    const dishSearch = await request(ctx.app)
+      .get('/api/restaurants?city=Pune&query=paneer%20butter%20masala')
+      .set('Authorization', `Bearer ${token}`);
+    expect(dishSearch.status).toBe(200);
+    expect(dishSearch.body.restaurants.length).toBeGreaterThan(0);
+
+    // 5. mode="set" sets exact quantity instead of adding
+    const first = await request(ctx.app)
+      .post('/api/cart/items')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ dishId: 'D0001', quantity: 1 });
+    expect(first.status).toBe(200);
+    expect(first.body.cart.items[0].quantity).toBe(1);
+
+    const setTwo = await request(ctx.app)
+      .post('/api/cart/items')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ dishId: 'D0001', quantity: 2, mode: 'set' });
+    expect(setTwo.status).toBe(200);
+    expect(setTwo.body.cart.items[0].quantity).toBe(2);
+  });
 });

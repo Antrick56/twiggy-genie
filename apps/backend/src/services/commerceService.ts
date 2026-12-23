@@ -206,8 +206,10 @@ export class CommerceService {
     }
     if (params.query) {
       const q = `%${params.query.trim()}%`;
-      conditions.push('(LOWER(r.name) LIKE LOWER(?) OR LOWER(r.cuisine) LIKE LOWER(?))');
-      values.push(q, q);
+      conditions.push(
+        '(LOWER(r.name) LIKE LOWER(?) OR LOWER(r.cuisine) LIKE LOWER(?) OR EXISTS (SELECT 1 FROM dishes d WHERE d.restaurant_id = r.id AND d.is_available = 1 AND LOWER(d.name) LIKE LOWER(?)))',
+      );
+      values.push(q, q, q);
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -438,7 +440,7 @@ export class CommerceService {
 
   async addToCart(
     user: UserProfile,
-    input: { dishId: string; quantity?: number; replaceCart?: boolean },
+    input: { dishId: string; quantity?: number; replaceCart?: boolean; mode?: 'add' | 'set' },
   ): Promise<CartView> {
     const quantity = input.quantity ?? 1;
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
@@ -495,7 +497,7 @@ export class CommerceService {
       );
 
       if (existingItem) {
-        const nextQty = Number(existingItem.quantity) + quantity;
+        const nextQty = input.mode === 'set' ? quantity : Number(existingItem.quantity) + quantity;
         if (nextQty > 50) {
           throw new CommerceError('Maximum quantity per dish is 50.', 400, 'INVALID_QUANTITY');
         }

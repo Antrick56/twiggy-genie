@@ -24,33 +24,52 @@ export function createApp(db: DbClient, options?: { publicBaseUrl?: string }): A
   app.set('trust proxy', 1);
   let publicBaseUrl = options?.publicBaseUrl ?? config.publicApiUrl;
 
-  app.use(
-    helmet({
-      contentSecurityPolicy: false,
-      crossOriginResourcePolicy: { policy: 'cross-origin' },
-    }),
-  );
-
   const allowedOrigins = config.frontendOrigin
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
 
+  const isTrustedOrigin = (origin: string): boolean => {
+    if (allowedOrigins.includes(origin)) return true;
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+    if (/^https:\/\/twiggy-genie(?:-[a-z0-9-]+)?\.vercel\.app$/.test(origin)) return true;
+    return false;
+  };
+
+  const connectOrigins = [
+    "'self'",
+    ...allowedOrigins.filter((o) => o !== '*' && /^https?:\/\//.test(o)),
+  ];
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          imgSrc: ["'self'", 'data:', 'https:'],
+          connectSrc: connectOrigins,
+          frameAncestors: ["'none'"],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+        },
+      },
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
+
   app.use(
     cors({
       origin: (origin, cb) => {
         if (!origin) return cb(null, true);
-        if (
-          allowedOrigins.includes('*') ||
-          allowedOrigins.includes(origin) ||
-          origin.startsWith('http://localhost:') ||
-          origin.startsWith('http://127.0.0.1:')
-        ) {
+        if (isTrustedOrigin(origin)) {
           return cb(null, true);
         }
-        return cb(null, true); // Allow MCP clients & deployed preview URLs cleanly
+        return cb(null, false);
       },
-      credentials: true,
+      credentials: false,
     }),
   );
 

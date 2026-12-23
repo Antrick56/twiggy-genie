@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
-import type { UserProfile } from '@twiggy/shared';
+import { calculateDeliveryFee, type UserProfile } from '@twiggy/shared';
 import { AuthError, type AuthService } from '../services/authService.js';
 import { CommerceError, type CommerceService } from '../services/commerceService.js';
 
@@ -62,7 +62,7 @@ export function createUserMcpServer(user: UserProfile, commerce: CommerceService
       inputSchema: {
         city: z.string().optional().describe('City name (e.g., Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune). Defaults to user city if omitted.'),
         cuisine: z.string().optional().describe('Cuisine filter (e.g., South Indian, Biryani, Chinese, Healthy, Desserts).'),
-        query: z.string().optional().describe('Search term matching restaurant name or cuisine.'),
+        query: z.string().optional().describe('Search term matching restaurant name, cuisine, or an available dish name (e.g., "paneer biryani", "gulab jamun").'),
         minRating: z.number().min(0).max(5).optional().describe('Minimum restaurant rating.'),
         maxPriceBand: z.number().int().min(1).max(4).optional().describe('Maximum price band (1-4).'),
         maxBudget: z.number().int().positive().optional().describe('Ensure restaurant has safe dishes within this rupee budget.'),
@@ -93,7 +93,8 @@ export function createUserMcpServer(user: UserProfile, commerce: CommerceService
           userDiet: user.diet,
           userAllergens: user.allergens,
           count: restaurants.length,
-          etaNote: 'estimatedEtaMinutes is an approximation based on prep time and distance; not guaranteed.',
+          etaNote: 'estimatedEtaMinutes is an approximation based on prep time and distance; not guaranteed. estimatedDeliveryFee applies below ₹499 (₹0 at or above ₹499).',
+          freeDeliveryThreshold: 499,
           restaurants: restaurants.map((r) => ({
             id: r.id,
             name: r.name,
@@ -105,6 +106,7 @@ export function createUserMcpServer(user: UserProfile, commerce: CommerceService
             openHours: r.openHours,
             priceBand: r.priceBand,
             estimatedEtaMinutes: r.estimatedEtaMinutes,
+            estimatedDeliveryFee: calculateDeliveryFee(100, r.distanceKm ?? 3),
             distanceKm: r.distanceKm,
           })),
         });
@@ -148,6 +150,8 @@ export function createUserMcpServer(user: UserProfile, commerce: CommerceService
             description: data.restaurant.sanitizedDescription,
             isOpen: data.restaurant.isOpen,
             rating: data.restaurant.rating,
+            estimatedDeliveryFee: calculateDeliveryFee(100, data.restaurant.distanceKm ?? 3),
+            freeDeliveryThreshold: 499,
           },
           count: data.dishes.length,
           dishes: data.dishes,
@@ -167,7 +171,12 @@ export function createUserMcpServer(user: UserProfile, commerce: CommerceService
         'Add a dish and quantity to the authenticated user cart. Enforces open restaurant, diet, Jain, allergen, and single-restaurant rules.',
       inputSchema: {
         dishId: z.string().describe('Dish ID (e.g., D0001).'),
-        quantity: z.number().int().min(1).max(50).default(1).describe('Quantity to add (1-50).'),
+        quantity: z.number().int().min(1).max(50).default(1).describe('Quantity to add or set (1-50).'),
+        mode: z
+          .enum(['add', 'set'])
+          .optional()
+          .default('add')
+          .describe('Use "add" (default) to increment existing quantity, or "set" to replace the item quantity with the exact target value (e.g. "make it two" -> quantity=2, mode="set").'),
         replaceCart: z.boolean().optional().default(false).describe('If true, clears existing items from a different restaurant first.'),
       },
     },

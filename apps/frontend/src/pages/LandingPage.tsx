@@ -79,7 +79,7 @@ export function LandingPage() {
                 <div className="flex items-center justify-between border-b border-[#EFECE4] bg-[#F7F4EE] px-5 py-3.5">
                   <div className="flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#1B6B4A]" />
-                    <span className="text-xs font-semibold text-[#1C1B18]">Genie Live Session</span>
+                    <span className="text-xs font-semibold text-[#1C1B18]">Illustrative Genie Session</span>
                   </div>
                   <span className="rounded-md bg-[#EAF3EE] px-2 py-0.5 font-mono text-[11px] font-medium text-[#1B6B4A]">
                     diet: veg · no peanut
@@ -103,10 +103,10 @@ export function LandingPage() {
 
                   <div className="rounded-2xl rounded-bl-sm border border-[#E5E0D7] bg-white p-4 text-sm text-[#2C2A25]">
                     <p className="font-medium text-[#1C1B18]">
-                      Added Mysore Masala Dosa (Spice 4/5) from Chaat Hub 1
+                      Added Mysore Masala Dosa (Regular) from Sweet Corner 85
                     </p>
                     <p className="mt-1 text-xs text-[#5F5B53]">
-                      Verified vegetarian & peanut-free · Est. ETA ~23 mins · Total ₹273
+                      Vegetarian & peanut-free · Est. ETA ~22 mins · ₹272 + ₹22 delivery = ₹294
                     </p>
                     <div className="mt-3 flex items-center justify-between rounded-xl border border-[#D7E6DD] bg-[#EAF3EE]/60 px-3 py-2">
                       <span className="font-mono text-xs text-[#1B6B4A]">
@@ -236,6 +236,28 @@ Authorization: Bearer <token>`}
           </div>
         </section>
       </main>
+
+      <footer className="border-t border-[#E5E0D7] bg-white/70">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-xs text-[#5F5B53] sm:px-6">
+          <span>Twiggy Genie · MCP-native conversational food ordering</span>
+          <div className="flex items-center gap-4">
+            <a
+              href="https://github.com/Antrick56/twiggy-genie"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[#1C1B18]"
+            >
+              GitHub
+            </a>
+            <Link to="/auth" className="hover:text-[#1C1B18]">
+              Sign In
+            </Link>
+            <Link to="/auth?mode=register" className="hover:text-[#1C1B18]">
+              Create Account
+            </Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

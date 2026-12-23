@@ -160,7 +160,12 @@ export function OrdersPage() {
                     {o.restaurantName}
                   </div>
                   <div className="mt-1 flex justify-between text-xs text-[#5F5B53]">
-                    <span>{o.items.reduce((s, i) => s + i.quantity, 0)} items</span>
+                    <span>
+                      {(() => {
+                        const qty = o.items.reduce((s, i) => s + i.quantity, 0);
+                        return `${qty} ${qty === 1 ? 'item' : 'items'}`;
+                      })()}
+                    </span>
                     <span className="font-semibold text-[#1C1B18]">₹{o.total}</span>
                   </div>
                 </button>

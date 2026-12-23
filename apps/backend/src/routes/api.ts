@@ -143,19 +143,41 @@ export function createApiRouter(
     try {
       const user = requireAuthenticatedUser(req, res);
       if (!user) return;
-      const q = req.query;
+      const querySchema = z.object({
+        city: z.string().trim().min(1).max(60).optional(),
+        cuisine: z.string().trim().min(1).max(60).optional(),
+        query: z.string().trim().min(1).max(120).optional(),
+        minRating: z.coerce.number().finite().min(0).max(5).optional(),
+        maxPriceBand: z.coerce.number().int().min(1).max(4).optional(),
+        maxBudget: z.coerce.number().int().min(1).max(100000).optional(),
+        maxEtaMinutes: z.coerce.number().int().min(1).max(300).optional(),
+        onlyOpen: z.enum(['true', 'false']).optional(),
+        vegOnly: z.enum(['true', 'false']).optional(),
+        jainOnly: z.enum(['true', 'false']).optional(),
+        limit: z.coerce.number().int().min(1).max(120).default(40),
+      });
+      const parsed = querySchema.safeParse(req.query);
+      if (!parsed.success) {
+        res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: parsed.error.issues[0]?.message ?? 'Invalid restaurant filter parameter',
+          issues: parsed.error.issues,
+        });
+        return;
+      }
+      const qp = parsed.data;
       const restaurants = await commerce.searchRestaurants(user, {
-        city: typeof q.city === 'string' ? q.city : undefined,
-        cuisine: typeof q.cuisine === 'string' ? q.cuisine : undefined,
-        query: typeof q.query === 'string' ? q.query : undefined,
-        minRating: q.minRating ? Number(q.minRating) : undefined,
-        maxPriceBand: q.maxPriceBand ? Number(q.maxPriceBand) : undefined,
-        maxBudget: q.maxBudget ? Number(q.maxBudget) : undefined,
-        maxEtaMinutes: q.maxEtaMinutes ? Number(q.maxEtaMinutes) : undefined,
-        onlyOpen: q.onlyOpen === 'true' ? true : q.onlyOpen === 'false' ? false : undefined,
-        vegOnly: q.vegOnly === 'true',
-        jainOnly: q.jainOnly === 'true',
-        limit: q.limit ? Number(q.limit) : 40,
+        city: qp.city,
+        cuisine: qp.cuisine,
+        query: qp.query,
+        minRating: qp.minRating,
+        maxPriceBand: qp.maxPriceBand,
+        maxBudget: qp.maxBudget,
+        maxEtaMinutes: qp.maxEtaMinutes,
+        onlyOpen: qp.onlyOpen === 'true' ? true : qp.onlyOpen === 'false' ? false : undefined,
+        vegOnly: qp.vegOnly === 'true',
+        jainOnly: qp.jainOnly === 'true',
+        limit: qp.limit,
       });
       res.json({ restaurants });
     } catch (err) {
@@ -167,16 +189,34 @@ export function createApiRouter(
     try {
       const user = requireAuthenticatedUser(req, res);
       if (!user) return;
-      const q = req.query;
+      const querySchema = z.object({
+        query: z.string().trim().min(1).max(120).optional(),
+        maxPrice: z.coerce.number().int().min(1).max(100000).optional(),
+        minSpice: z.coerce.number().int().min(0).max(5).optional(),
+        maxSpice: z.coerce.number().int().min(0).max(5).optional(),
+        vegType: z.enum(['veg', 'egg', 'nonveg']).optional(),
+        jainOnly: z.enum(['true', 'false']).optional(),
+        includeBlocked: z.enum(['true', 'false']).optional(),
+      });
+      const parsed = querySchema.safeParse(req.query);
+      if (!parsed.success) {
+        res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: parsed.error.issues[0]?.message ?? 'Invalid menu filter parameter',
+          issues: parsed.error.issues,
+        });
+        return;
+      }
+      const qp = parsed.data;
       const menu = await commerce.getMenu(user, {
         restaurantId: String(req.params.id),
-        query: typeof q.query === 'string' ? q.query : undefined,
-        maxPrice: q.maxPrice ? Number(q.maxPrice) : undefined,
-        minSpice: q.minSpice ? Number(q.minSpice) : undefined,
-        maxSpice: q.maxSpice ? Number(q.maxSpice) : undefined,
-        vegType: q.vegType === 'veg' || q.vegType === 'egg' || q.vegType === 'nonveg' ? q.vegType : undefined,
-        jainOnly: q.jainOnly === 'true',
-        includeBlocked: q.includeBlocked !== 'false',
+        query: qp.query,
+        maxPrice: qp.maxPrice,
+        minSpice: qp.minSpice,
+        maxSpice: qp.maxSpice,
+        vegType: qp.vegType,
+        jainOnly: qp.jainOnly === 'true',
+        includeBlocked: qp.includeBlocked !== 'false',
       });
       res.json(menu);
     } catch (err) {
@@ -204,13 +244,14 @@ export function createApiRouter(
         dishId: z.string().min(1),
         quantity: z.number().int().min(1).max(50).default(1),
         replaceCart: z.boolean().optional().default(false),
+        mode: z.enum(['add', 'set']).optional().default('add'),
       });
       const parsed = schema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({ error: 'VALIDATION_ERROR', message: parsed.error.issues[0]?.message ?? 'Invalid cart item' });
         return;
       }
-      const { dishId, quantity, replaceCart } = parsed.data;
+      const { dishId, quantity, replaceCart, mode } = parsed.data;
       if (typeof dishId !== 'string' || dishId.trim().length === 0) {
         res.status(400).json({ error: 'VALIDATION_ERROR', message: 'dishId is required.' });
         return;
@@ -219,6 +260,7 @@ export function createApiRouter(
         dishId,
         quantity,
         replaceCart,
+        mode,
       });
       res.status(200).json({ cart });
     } catch (err) {

@@ -473,8 +473,23 @@ export function GenieAppPage() {
                     v{preview.cartVersion}
                   </span>
                 </div>
-                <div className="rounded bg-white px-2.5 py-1.5 font-mono text-[11px] text-[#1C1B18]">
+                <div className="rounded bg-white px-2.5 py-1.5 font-mono text-[11px] text-[#1C1B18] break-all">
                   ID: {preview.confirmationId}
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[#5F5B53]">
+                  <span>
+                    Expires {new Date(preview.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPreview(null);
+                      setHighValueConfirmed(false);
+                    }}
+                    className="font-medium underline hover:text-[#1C1B18]"
+                  >
+                    Cancel preview
+                  </button>
                 </div>
                 <p className="text-[11px] leading-snug text-[#5F5B53]">{preview.etaDisclaimer}</p>
 
@@ -715,7 +730,7 @@ export function GenieAppPage() {
                           {selectedRest.name}
                         </h3>
                         <p className="text-xs text-[#5F5B53]">
-                          {selectedRest.cuisine} · {selectedRest.city} · Rating {selectedRest.rating}★ ·{' '}
+                          {selectedRest.cuisine} · {selectedRest.city} · Rating {selectedRest.rating} ★ ·{' '}
                           {selectedRest.openHours}
                         </p>
                       </div>
@@ -750,7 +765,10 @@ export function GenieAppPage() {
                         >
                           <div>
                             <div className="flex items-start justify-between gap-2">
-                              <h4 className="text-sm font-semibold text-[#1C1B18]">{d.name}</h4>
+                              <div>
+                                <h4 className="text-sm font-semibold text-[#1C1B18]">{d.name}</h4>
+                                <span className="font-mono text-[10px] text-[#8A857C]">#{d.id}</span>
+                              </div>
                               <span className="text-sm font-semibold text-[#1C1B18]">₹{d.price}</span>
                             </div>
                             <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#5F5B53]">

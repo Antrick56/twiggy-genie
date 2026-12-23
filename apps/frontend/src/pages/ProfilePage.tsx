@@ -46,7 +46,12 @@ export function ProfilePage() {
     }
   };
 
-  const mcpEndpoint = `${window.location.origin === 'http://localhost:5173' ? 'http://localhost:4000' : apiUrl('')}/mcp`;
+  const resolvedApiBase = apiUrl('/mcp');
+  const mcpEndpoint = resolvedApiBase.startsWith('http')
+    ? resolvedApiBase
+    : window.location.origin === 'http://localhost:5173'
+      ? 'http://localhost:4000/mcp'
+      : `${window.location.origin}${resolvedApiBase}`;
   const mcpConfigJson = JSON.stringify(
     {
       mcpServers: {
@@ -81,7 +86,7 @@ export function ProfilePage() {
         <div className="mt-6 grid gap-6 lg:grid-cols-12">
           <form
             onSubmit={handleSave}
-            className="space-y-4 rounded-2xl border border-[#E5E0D7] bg-white p-6 lg:col-span-7"
+            className="min-w-0 space-y-4 rounded-2xl border border-[#E5E0D7] bg-white p-6 lg:col-span-7"
           >
             {message && (
               <div className="rounded-xl border border-[#D7E6DD] bg-[#EAF3EE] px-3.5 py-2 text-xs font-medium text-[#1B6B4A]">
@@ -196,7 +201,7 @@ export function ProfilePage() {
           </form>
 
           {/* External MCP Config */}
-          <div className="rounded-2xl border border-[#E5E0D7] bg-[#1C1B18] p-6 text-white lg:col-span-5">
+          <div className="min-w-0 rounded-2xl border border-[#E5E0D7] bg-[#1C1B18] p-6 text-white lg:col-span-5">
             <div className="flex items-center gap-2 text-[#8CE0B8]">
               <KeyRound className="h-4 w-4" />
               <span className="text-xs font-semibold uppercase tracking-wider">
@@ -211,7 +216,7 @@ export function ProfilePage() {
               MCP tool calls inherit your exact diet, allergen, and budget guardrails.
             </p>
 
-            <div className="mt-4 rounded-xl border border-white/10 bg-black/40 p-3.5">
+            <div className="mt-4 min-w-0 rounded-xl border border-white/10 bg-black/40 p-3.5">
               <div className="mb-2 flex items-center justify-between text-[11px] text-[#9E998E]">
                 <span className="inline-flex items-center gap-1.5">
                   <Terminal className="h-3.5 w-3.5" /> mcp-config.json
@@ -225,7 +230,7 @@ export function ProfilePage() {
                   {copied ? 'Copied' : 'Copy'}
                 </button>
               </div>
-              <pre className="overflow-x-auto font-mono text-[11px] leading-relaxed text-[#E8E4DC]">
+              <pre className="max-w-full overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-[#E8E4DC]">
                 {mcpConfigJson}
               </pre>
             </div>

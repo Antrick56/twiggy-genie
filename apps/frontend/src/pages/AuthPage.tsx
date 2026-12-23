@@ -237,7 +237,7 @@ export function AuthPage() {
                           key={a}
                           type="button"
                           onClick={() => toggleAllergen(a)}
-                          className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition ${
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
                             active
                               ? 'border-[#1B6B4A] bg-[#1B6B4A] text-white'
                               : 'border-[#E5E0D7] bg-[#FAF8F5] text-[#5F5B53] hover:border-[#C5BEB0]'

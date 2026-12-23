@@ -39,16 +39,16 @@ export function Navbar() {
 
         {user ? (
           <div className="flex items-center gap-2 sm:gap-3">
-            <nav className="flex items-center gap-1">
-              <Link to="/app" className={navLinkClass('/app')}>
+            <nav className="flex items-center gap-1" aria-label="Main navigation">
+              <Link to="/app" className={navLinkClass('/app')} aria-label="Genie" title="Genie">
                 <MessageSquare className="h-4 w-4" />
                 <span className="hidden sm:inline">Genie</span>
               </Link>
-              <Link to="/orders" className={navLinkClass('/orders')}>
+              <Link to="/orders" className={navLinkClass('/orders')} aria-label="Orders" title="Orders">
                 <Package className="h-4 w-4" />
                 <span className="hidden sm:inline">Orders</span>
               </Link>
-              <Link to="/profile" className={navLinkClass('/profile')}>
+              <Link to="/profile" className={navLinkClass('/profile')} aria-label="Profile" title="Profile">
                 <User className="h-4 w-4" />
                 <span className="hidden sm:inline">Profile</span>
               </Link>
@@ -66,11 +66,19 @@ export function Navbar() {
               onClick={handleLogout}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E0D7] bg-white px-2.5 py-1.5 text-xs font-medium text-[#5F5B53] transition hover:border-[#C8C0B2] hover:text-[#1C1B18]"
               title="Sign out"
+              aria-label="Sign out"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Sign out</span>
             </button>
           </div>
+        ) : location.pathname === '/auth' ? (
+          <Link
+            to="/"
+            className="text-sm font-medium text-[#5F5B53] transition hover:text-[#1C1B18]"
+          >
+            ← Back to Home
+          </Link>
         ) : (
           <div className="flex items-center gap-3">
             <Link
