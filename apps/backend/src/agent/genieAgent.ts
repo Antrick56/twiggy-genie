@@ -63,6 +63,7 @@ const GATEWAY_MODEL_RATES_USD: Record<string, { input: number; output: number }>
   'openai/gpt-4o-mini': { input: 0.00000015, output: 0.0000006 },
   'openai/gpt-4o': { input: 0.0000025, output: 0.00001 },
   'google/gemini-2.5-flash': { input: 0.0000003, output: 0.0000025 },
+  'gemini-2.5-flash': { input: 0.0000003, output: 0.0000025 },
 };
 
 function estimateUsdCost(modelKey: string, inputTokens: number, outputTokens: number): number {
@@ -97,7 +98,7 @@ function getConfiguredLanguageModel(): {
 
   if ((preferred === 'google' || (!preferred && config.googleApiKey)) && config.googleApiKey) {
     const google = createGoogleGenerativeAI({ apiKey: config.googleApiKey });
-    const name = config.aiModel || 'gemini-2.5-flash';
+    const name = config.aiModel || 'gemini-3.5-flash-lite';
     return { modelInstance: google(name), modelName: name, provider: 'google' };
   }
 
