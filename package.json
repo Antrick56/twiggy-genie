@@ -2,6 +2,7 @@
   "name": "twiggy-genie",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Twiggy Genie — AI-Powered Conversational Food Ordering Platform",
   "workspaces": [
     "packages/*",
