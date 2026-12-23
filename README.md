@@ -20,9 +20,9 @@ An AI-powered conversational food-ordering platform built on a security-first Mo
 [Repository](https://github.com/Antrick56/twiggy-genie) · [Live Frontend (Vercel)](https://twiggy-genie-eight-zeta.vercel.app) · [Architecture](#system-architecture) · [MCP Integration](#mcp-integration) · [API Reference](#api-documentation) · [Security](#security)
 
 > **Deployment & Evaluation Status:**
-> - **Supabase PostgreSQL (`aktdcfhjyowjipcdrwwh`):** Migrated with Row Level Security (`0` security lints) and seeded with **120 restaurants** and **3,000 dishes**.
+> - **Supabase PostgreSQL (`aktdcfhjyowjipcdrwwh`):** Connected and migrated with Row Level Security (`0` security lints), seeded with **120 restaurants** and **3,000 dishes**.
 > - **Live LLM Benchmark (`npm run eval`):** Executed all **40 / 40 intents** with live `google/gemini-3.5-flash-lite` — **38 / 40 passed (`95%`)**, `0` allergen/diet/confirmation/prompt-injection violations ([EVALUATION.md](EVALUATION.md)).
-> - **Vercel Production (`https://twiggy-genie-eight-zeta.vercel.app`):** Build `READY` (`dpl_AXV39Hw1H4hKsnZW7gYF4Xgy2SBL`) and serving the React SPA (`200 OK`); `/health` and `/api/*` await updating Vercel's `DATABASE_URL` secret with the valid Supabase Postgres password (`28P01` auth failure).
+> - **Vercel Production (`https://twiggy-genie-eight-zeta.vercel.app`):** Live and verified end-to-end (`/`, `/health`, `/api/eval/token`, `/mcp`, `/api/chat`, order lifecycle, and guardrails returning `200 OK` against Supabase + direct Gemini).
 
 </div>
 
@@ -484,8 +484,8 @@ npm run eval         # Execute 40-intent benchmark -> evaluations/results/latest
 - **Install & Build:** `npm install --include=dev` triggers `postinstall` (`npm run build --workspace=@twiggy/shared`), followed by `npm run build` outputting the static React SPA to `apps/frontend/dist`.
 - **Serverless Express & MCP:** [api/index.ts](api/index.ts) wraps [apps/backend/src/vercel.ts](apps/backend/src/vercel.ts) as an ESM Vercel Function (`maxDuration: 60`) with `app.set('trust proxy', 1)` and `x-forwarded-proto` resolution so `/api/chat` reaches `/mcp` over HTTPS.
 - **Rewrites:** Routes `/api/(.*)`, `/mcp`, `/mcp/(.*)`, and `/health` to `/api/index`, with SPA fallback to `/index.html`.
-- **Required Vercel Environment Variables:** `DATABASE_URL` (Supabase Transaction Pooler URI), `AUTH_SECRET`, `NODE_ENV=production`, `ORDER_SIM_AUTO_ADVANCE=false`, plus LLM provider configuration (`AI_PROVIDER=google`, `AI_MODEL=gemini-3.5-flash-lite`, `GOOGLE_GENERATIVE_AI_API_KEY`, or AI Gateway / OpenAI / Anthropic keys).
-- **Current Live Status:** Deployment `dpl_AXV39Hw1H4hKsnZW7gYF4Xgy2SBL` is `READY` at `https://twiggy-genie-eight-zeta.vercel.app` (`GET /` returns `200 OK`); backend endpoints await correcting the `DATABASE_URL` password in Vercel (`28P01` Postgres auth failure).
+- **Required Vercel Environment Variables:** `DATABASE_URL` (Supabase Pooler URI), `AUTH_SECRET`, `NODE_ENV=production`, `ORDER_SIM_AUTO_ADVANCE=false`, plus direct LLM provider configuration (`AI_PROVIDER=google`, `AI_MODEL=gemini-3.5-flash-lite`, `GOOGLE_GENERATIVE_AI_API_KEY`, or OpenAI / Anthropic keys).
+- **Current Live Status:** Production at `https://twiggy-genie-eight-zeta.vercel.app` is live and verified (`GET /` returns `200 OK`, `/health` confirms `dbDialect: "postgres"` with `120` restaurants / `3,000` dishes and `aiMode: "llm"`, `/mcp` exposes all 8 tools, and `/api/chat` streams live Gemini tool calls).
 
 ### 3. Alternative Backend Hosting (Render / Docker)
 
@@ -511,7 +511,6 @@ Full details are documented in [SECURITY.md](SECURITY.md). Key implemented contr
 
 Genuine remaining work based on the current repository state:
 
-- [ ] Update the Vercel `DATABASE_URL` secret with a valid Supabase Postgres Pooler URI and verify `/health`, `/api/*`, and `/mcp` in production (current `dpl_AXV39Hw1H4hKsnZW7gYF4Xgy2SBL` hits Postgres `28P01` password auth failure).
 - [ ] Improve agent prompt/cart handling for live LLM strict delivery-inclusive budgets (`Intent #13`: `₹153` vs `₹150`) and multi-item bulk preview thresholds (`Intent #5`).
 - [ ] Replace the simulated order lifecycle (`ORDER_SIM_AUTO_ADVANCE` / `/advance`) with live restaurant POS webhooks, payment gateway integration, and real-time courier geolocation tracking when moving beyond evaluation/demo environments.
 - [ ] Add an explicit open-source `LICENSE` file to the repository root.

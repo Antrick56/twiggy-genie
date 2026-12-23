@@ -59,15 +59,16 @@ export interface AgentTurnResult {
   usedTokens?: { input: number; output: number; estimatedCostUsd: number };
 }
 
-const GATEWAY_MODEL_RATES_USD: Record<string, { input: number; output: number }> = {
-  'openai/gpt-4o-mini': { input: 0.00000015, output: 0.0000006 },
-  'openai/gpt-4o': { input: 0.0000025, output: 0.00001 },
-  'google/gemini-2.5-flash': { input: 0.0000003, output: 0.0000025 },
+const MODEL_RATES_USD: Record<string, { input: number; output: number }> = {
+  'gemini-3.5-flash-lite': { input: 0, output: 0 },
+  'google/gemini-3.5-flash-lite': { input: 0, output: 0 },
+  'gpt-4o-mini': { input: 0.00000015, output: 0.0000006 },
+  'gpt-4o': { input: 0.0000025, output: 0.00001 },
   'gemini-2.5-flash': { input: 0.0000003, output: 0.0000025 },
 };
 
 function estimateUsdCost(modelKey: string, inputTokens: number, outputTokens: number): number {
-  const rates = GATEWAY_MODEL_RATES_USD[modelKey];
+  const rates = MODEL_RATES_USD[modelKey];
   if (!rates) return 0;
   return Number((inputTokens * rates.input + outputTokens * rates.output).toFixed(8));
 }
@@ -82,24 +83,16 @@ function getConfiguredLanguageModel(): {
   }
   const preferred = config.aiProvider.toLowerCase();
 
-  if (
-    (preferred === 'gateway' || (!preferred && (config.aiGatewayApiKey || config.vercelOidcToken))) &&
-    (config.aiGatewayApiKey || config.vercelOidcToken)
-  ) {
-    const name = config.aiModel || config.aiGatewayModel || 'openai/gpt-4o-mini';
-    return { modelInstance: name, modelName: name, provider: 'gateway' };
+  if ((preferred === 'google' || (!preferred && config.googleApiKey)) && config.googleApiKey) {
+    const google = createGoogleGenerativeAI({ apiKey: config.googleApiKey });
+    const name = config.aiModel || 'gemini-3.5-flash-lite';
+    return { modelInstance: google(name), modelName: name, provider: 'google' };
   }
 
   if ((preferred === 'openai' || (!preferred && config.openaiApiKey)) && config.openaiApiKey) {
     const openai = createOpenAI({ apiKey: config.openaiApiKey });
     const name = config.aiModel || 'gpt-4o-mini';
     return { modelInstance: openai(name), modelName: name, provider: 'openai' };
-  }
-
-  if ((preferred === 'google' || (!preferred && config.googleApiKey)) && config.googleApiKey) {
-    const google = createGoogleGenerativeAI({ apiKey: config.googleApiKey });
-    const name = config.aiModel || 'gemini-3.5-flash-lite';
-    return { modelInstance: google(name), modelName: name, provider: 'google' };
   }
 
   if ((preferred === 'anthropic' || (!preferred && config.anthropicApiKey)) && config.anthropicApiKey) {
@@ -475,15 +468,9 @@ export class GenieAgentService {
     }
 
     const usage = await result.totalUsage;
-    const providerMeta = await Promise.resolve(result.providerMetadata).catch(() => undefined);
-    const gatewayMeta = (providerMeta as { gateway?: { cost?: string | number } } | undefined)?.gateway;
     const inputTokens = Number((usage as { inputTokens?: number }).inputTokens ?? 0);
     const outputTokens = Number((usage as { outputTokens?: number }).outputTokens ?? 0);
-    const reportedCost = gatewayMeta?.cost !== undefined ? Number(gatewayMeta.cost) : NaN;
-    const estimatedCostUsd =
-      Number.isFinite(reportedCost) && reportedCost > 0
-        ? Number(reportedCost.toFixed(8))
-        : estimateUsdCost(llmConfig.modelName, inputTokens, outputTokens);
+    const estimatedCostUsd = estimateUsdCost(llmConfig.modelName, inputTokens, outputTokens);
 
     const cart = await this.commerce.getCart(user).catch(() => undefined);
     const modelLabel = `${llmConfig.provider}/${llmConfig.modelName}`;

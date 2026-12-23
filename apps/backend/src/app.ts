@@ -72,10 +72,8 @@ export function createApp(db: DbClient, options?: { publicBaseUrl?: string }): A
         restaurants: Number(rCount?.cnt ?? 0),
         dishes: Number(dCount?.cnt ?? 0),
         aiMode:
-          config.aiGatewayApiKey ||
-          config.vercelOidcToken ||
-          config.openaiApiKey ||
           config.googleApiKey ||
+          config.openaiApiKey ||
           config.anthropicApiKey
             ? 'llm'
             : 'deterministic',
@@ -94,6 +92,11 @@ export function createApp(db: DbClient, options?: { publicBaseUrl?: string }): A
 
   // Streaming Genie Chat endpoint (SSE)
   app.post('/api/chat', requireAuth, async (req: AuthenticatedRequest, res) => {
+    if (!req.user || !req.rawToken) {
+      res.status(401).json({ error: 'UNAUTHORIZED', message: 'Authentication required.' });
+      return;
+    }
+
     const schema = z.object({
       message: z.string().trim().min(1).max(2000),
     });
@@ -122,8 +125,8 @@ export function createApp(db: DbClient, options?: { publicBaseUrl?: string }): A
       const mcpUrl = `${dynamicBaseUrl.replace(/\/$/, '')}/mcp`;
 
       const result = await agentService.runTurn({
-        user: req.user!,
-        rawToken: req.rawToken!,
+        user: req.user,
+        rawToken: req.rawToken,
         message: parsed.data.message,
         mcpUrl,
         callbacks: {

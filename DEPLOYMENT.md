@@ -29,7 +29,7 @@ Required environment variables:
 - `FRONTEND_ORIGIN=https://<your-vercel-domain>.vercel.app`
 - `PUBLIC_API_URL=https://<your-render-service>.onrender.com`
 - `ORDER_SIM_AUTO_ADVANCE=false` (or `true` for live demo auto-progression)
-- Optional LLM provider key: `AI_GATEWAY_API_KEY` (with `AI_PROVIDER=gateway`, `AI_GATEWAY_MODEL=openai/gpt-4o-mini`), `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, or `ANTHROPIC_API_KEY`
+- Optional LLM provider key: `GOOGLE_GENERATIVE_AI_API_KEY` (with `AI_PROVIDER=google`, `AI_MODEL=gemini-3.5-flash-lite`), `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`
 
 Verify backend health & MCP endpoint after deployment:
 
@@ -46,6 +46,6 @@ curl -X POST https://<your-backend>/api/eval/token \
 
 ### Current Live Deployment Status
 
-- **Vercel Production Alias:** `https://twiggy-genie-eight-zeta.vercel.app` (Deployment `dpl_AXV39Hw1H4hKsnZW7gYF4Xgy2SBL`, state `READY`)
+- **Vercel Production Alias:** `https://twiggy-genie-eight-zeta.vercel.app`
 - **Frontend SPA (`GET /`):** Verified `200 OK`
-- **Backend / MCP (`/health`, `/api/*`, `/mcp`):** Blocked by host `DATABASE_URL` secret mismatch (`password authentication failed for user "postgres"` / `28P01` against Supabase `aktdcfhjyowjipcdrwwh`); update the `DATABASE_URL` environment variable in Vercel (`production` and `preview`) with the active Supabase Connection Pooler URI and redeploy to activate live API/MCP traffic.
+- **Backend / MCP (`/health`, `/api/*`, `/mcp`, `/api/chat`):** Verified `200 OK` against Supabase PostgreSQL (`dbDialect: "postgres"`, `120` restaurants, `3,000` dishes) and direct Google Gemini (`google/gemini-3.5-flash-lite`).

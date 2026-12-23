@@ -245,6 +245,32 @@ describe('Commerce API, Auth, Confirmation Security & Order Lifecycle Tests', ()
       .post(`/api/orders/${orderId}/cancel`)
       .set('Authorization', `Bearer ${u1Token}`);
     expect(lateCancel.status).toBe(409);
+
+    const adv3 = await request(ctx.app)
+      .post(`/api/orders/${orderId}/advance`)
+      .set('Authorization', `Bearer ${u1Token}`);
+    expect(adv3.status).toBe(200);
+    expect(adv3.body.order.status).toBe('OUT_FOR_DELIVERY');
+
+    const adv4 = await request(ctx.app)
+      .post(`/api/orders/${orderId}/advance`)
+      .set('Authorization', `Bearer ${u1Token}`);
+    expect(adv4.status).toBe(200);
+    expect(adv4.body.order.status).toBe('DELIVERED');
+    expect(adv4.body.order.statusHistory.map((h: { status: string }) => h.status)).toEqual([
+      'PLACED',
+      'ACCEPTED',
+      'PREPARING',
+      'OUT_FOR_DELIVERY',
+      'DELIVERED',
+    ]);
+
+    // Invalid lifecycle transition from terminal DELIVERED state
+    const afterDelivered = await request(ctx.app)
+      .post(`/api/orders/${orderId}/advance`)
+      .set('Authorization', `Bearer ${u1Token}`);
+    expect(afterDelivered.status).toBe(409);
+    expect(afterDelivered.body.error).toBe('INVALID_ORDER_TRANSITION');
   });
 
   it('enforces high-value (> 2000 INR) explicit second confirmation and cancellation in PLACED state', async () => {

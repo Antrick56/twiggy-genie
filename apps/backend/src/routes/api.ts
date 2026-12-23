@@ -44,6 +44,14 @@ export function createAuthMiddleware(authService: AuthService) {
   };
 }
 
+function requireAuthenticatedUser(req: AuthenticatedRequest, res: Response): UserProfile | null {
+  if (!req.user) {
+    res.status(401).json({ error: 'UNAUTHORIZED', message: 'Authentication required.' });
+    return null;
+  }
+  return req.user;
+}
+
 export function createApiRouter(
   db: DbClient,
   authService: AuthService,
@@ -109,17 +117,21 @@ export function createApiRouter(
 
   // --- Profile ---
   router.get('/profile', requireAuth, async (req: AuthenticatedRequest, res) => {
-    res.json({ user: req.user });
+    const user = requireAuthenticatedUser(req, res);
+    if (!user) return;
+    res.json({ user });
   });
 
   router.put('/profile', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
+      const authUser = requireAuthenticatedUser(req, res);
+      if (!authUser) return;
       const parsed = UpdateProfileSchema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({ error: 'VALIDATION_ERROR', message: parsed.error.issues[0]?.message ?? 'Invalid profile update' });
         return;
       }
-      const user = await authService.updateProfile(req.user!.id, parsed.data);
+      const user = await authService.updateProfile(authUser.id, parsed.data);
       res.json({ user });
     } catch (err) {
       next(err);
@@ -129,8 +141,10 @@ export function createApiRouter(
   // --- Restaurants & Menus ---
   router.get('/restaurants', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
+      const user = requireAuthenticatedUser(req, res);
+      if (!user) return;
       const q = req.query;
-      const restaurants = await commerce.searchRestaurants(req.user!, {
+      const restaurants = await commerce.searchRestaurants(user, {
         city: typeof q.city === 'string' ? q.city : undefined,
         cuisine: typeof q.cuisine === 'string' ? q.cuisine : undefined,
         query: typeof q.query === 'string' ? q.query : undefined,
@@ -151,8 +165,10 @@ export function createApiRouter(
 
   router.get('/restaurants/:id/menu', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
+      const user = requireAuthenticatedUser(req, res);
+      if (!user) return;
       const q = req.query;
-      const menu = await commerce.getMenu(req.user!, {
+      const menu = await commerce.getMenu(user, {
         restaurantId: String(req.params.id),
         query: typeof q.query === 'string' ? q.query : undefined,
         maxPrice: q.maxPrice ? Number(q.maxPrice) : undefined,
@@ -171,7 +187,9 @@ export function createApiRouter(
   // --- Cart ---
   router.get('/cart', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
-      const cart = await commerce.getCart(req.user!);
+      const user = requireAuthenticatedUser(req, res);
+      if (!user) return;
+      const cart = await commerce.getCart(user);
       res.json({ cart });
     } catch (err) {
       next(err);
@@ -180,6 +198,8 @@ export function createApiRouter(
 
   router.post('/cart/items', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
+      const user = requireAuthenticatedUser(req, res);
+      if (!user) return;
       const schema = z.object({
         dishId: z.string().min(1),
         quantity: z.number().int().min(1).max(50).default(1),
@@ -190,7 +210,16 @@ export function createApiRouter(
         res.status(400).json({ error: 'VALIDATION_ERROR', message: parsed.error.issues[0]?.message ?? 'Invalid cart item' });
         return;
       }
-      const cart = await commerce.addToCart(req.user!, parsed.data);
+      const { dishId, quantity, replaceCart } = parsed.data;
+      if (typeof dishId !== 'string' || dishId.trim().length === 0) {
+        res.status(400).json({ error: 'VALIDATION_ERROR', message: 'dishId is required.' });
+        return;
+      }
+      const cart = await commerce.addToCart(user, {
+        dishId,
+        quantity,
+        replaceCart,
+      });
       res.status(200).json({ cart });
     } catch (err) {
       next(err);
@@ -199,13 +228,15 @@ export function createApiRouter(
 
   router.patch('/cart/items/:dishId', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
+      const user = requireAuthenticatedUser(req, res);
+      if (!user) return;
       const schema = z.object({ quantity: z.number().int().min(0).max(50) });
       const parsed = schema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Quantity must be between 0 and 50.' });
         return;
       }
-      const cart = await commerce.updateCartItemQuantity(req.user!, {
+      const cart = await commerce.updateCartItemQuantity(user, {
         dishId: String(req.params.dishId),
         quantity: parsed.data.quantity,
       });
@@ -217,7 +248,9 @@ export function createApiRouter(
 
   router.delete('/cart/items/:dishId', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
-      const cart = await commerce.updateCartItemQuantity(req.user!, {
+      const user = requireAuthenticatedUser(req, res);
+      if (!user) return;
+      const cart = await commerce.updateCartItemQuantity(user, {
         dishId: String(req.params.dishId),
         quantity: 0,
       });
@@ -229,7 +262,9 @@ export function createApiRouter(
 
   router.delete('/cart', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
-      const cart = await commerce.clearCart(req.user!);
+      const user = requireAuthenticatedUser(req, res);
+      if (!user) return;
+      const cart = await commerce.clearCart(user);
       res.json({ cart });
     } catch (err) {
       next(err);
@@ -239,7 +274,9 @@ export function createApiRouter(
   // --- Orders & Confirmation ---
   router.post('/orders/preview', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
-      const preview = await commerce.previewOrder(req.user!);
+      const user = requireAuthenticatedUser(req, res);
+      if (!user) return;
+      const preview = await commerce.previewOrder(user);
       res.status(200).json({ preview });
     } catch (err) {
       next(err);
@@ -248,6 +285,8 @@ export function createApiRouter(
 
   router.post('/orders', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
+      const user = requireAuthenticatedUser(req, res);
+      if (!user) return;
       const schema = z.object({
         confirmationId: z.string().min(1),
         highValueConfirmed: z.boolean().optional().default(false),
@@ -258,7 +297,16 @@ export function createApiRouter(
         res.status(400).json({ error: 'VALIDATION_ERROR', message: 'confirmationId is required.' });
         return;
       }
-      const order = await commerce.placeOrder(req.user!, parsed.data);
+      const { confirmationId, highValueConfirmed, deliveryAddress } = parsed.data;
+      if (typeof confirmationId !== 'string' || confirmationId.trim().length === 0) {
+        res.status(400).json({ error: 'VALIDATION_ERROR', message: 'confirmationId is required.' });
+        return;
+      }
+      const order = await commerce.placeOrder(user, {
+        confirmationId,
+        highValueConfirmed,
+        deliveryAddress,
+      });
       res.status(201).json({ order });
     } catch (err) {
       next(err);
@@ -267,7 +315,9 @@ export function createApiRouter(
 
   router.get('/orders', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
-      const orders = await commerce.listOrders(req.user!);
+      const user = requireAuthenticatedUser(req, res);
+      if (!user) return;
+      const orders = await commerce.listOrders(user);
       res.json({ orders });
     } catch (err) {
       next(err);
@@ -276,7 +326,9 @@ export function createApiRouter(
 
   router.get('/orders/:id', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
-      const order = await commerce.trackOrder(req.user!, String(req.params.id));
+      const user = requireAuthenticatedUser(req, res);
+      if (!user) return;
+      const order = await commerce.trackOrder(user, String(req.params.id));
       res.json({ order });
     } catch (err) {
       next(err);
@@ -285,7 +337,9 @@ export function createApiRouter(
 
   router.get('/orders/:id/stream', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
-      const order = await commerce.trackOrder(req.user!, String(req.params.id));
+      const user = requireAuthenticatedUser(req, res);
+      if (!user) return;
+      const order = await commerce.trackOrder(user, String(req.params.id));
       res.setHeader('Content-Type', 'text/event-stream');
       res.setHeader('Cache-Control', 'no-cache');
       res.setHeader('Connection', 'keep-alive');
@@ -316,8 +370,10 @@ export function createApiRouter(
 
   router.post('/orders/:id/cancel', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
+      const user = requireAuthenticatedUser(req, res);
+      if (!user) return;
       const reason = typeof req.body?.reason === 'string' ? req.body.reason : undefined;
-      const order = await commerce.cancelOrder(req.user!, String(req.params.id), reason);
+      const order = await commerce.cancelOrder(user, String(req.params.id), reason);
       res.json({ order });
     } catch (err) {
       next(err);
@@ -326,7 +382,9 @@ export function createApiRouter(
 
   router.post('/orders/:id/advance', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
-      const order = await commerce.advanceOrder(req.user!, String(req.params.id));
+      const user = requireAuthenticatedUser(req, res);
+      if (!user) return;
+      const order = await commerce.advanceOrder(user, String(req.params.id));
       res.json({ order });
     } catch (err) {
       next(err);
@@ -336,6 +394,8 @@ export function createApiRouter(
   // --- Chat History ---
   router.get('/chat/history', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
+      const user = requireAuthenticatedUser(req, res);
+      if (!user) return;
       const rows = await db.query<{
         id: string;
         role: string;
@@ -343,7 +403,7 @@ export function createApiRouter(
         tool_traces: string;
         created_at: string;
       }>('SELECT id, role, content, tool_traces, created_at FROM chat_messages WHERE user_id = ? ORDER BY created_at ASC', [
-        req.user!.id,
+        user.id,
       ]);
       res.json({
         messages: rows.map((r) => ({
@@ -361,7 +421,9 @@ export function createApiRouter(
 
   router.delete('/chat/history', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
-      await db.run('DELETE FROM chat_messages WHERE user_id = ?', [req.user!.id]);
+      const user = requireAuthenticatedUser(req, res);
+      if (!user) return;
+      await db.run('DELETE FROM chat_messages WHERE user_id = ?', [user.id]);
       res.json({ ok: true });
     } catch (err) {
       next(err);
