@@ -480,11 +480,11 @@ npm run eval         # Execute 40-intent benchmark -> evaluations/results/latest
 
 | Check | Scope / Cases | Verified Result | Notes |
 |---|---|---|---|
-| `npm run typecheck` | `@twiggy/shared`, `@twiggy/backend`, `@twiggy/frontend` | **Passed** (`0` TS errors) | Re-verified after Vercel ESM & build updates |
-| `npm run build` | `tsc` builds + Vite production bundle | **Passed** | Built `apps/frontend/dist/index.html` + CSS (`26.80 kB`) & JS (`330.96 kB`) bundles |
-| `npm test` (Vitest) | `3` suites, `16` tests (`guardrails.unit`: 7, `api-and-security`: 6, `mcp.integration`: 3) | **16 / 16 Passed** (`3.80s`) | Runs hermetically with deterministic MCP orchestrator under `VITEST=true` |
+| `npm run typecheck` | `@twiggy/shared`, `@twiggy/backend`, `@twiggy/frontend` | **Passed** (`0` TS errors) | Re-verified at `e3954e9` |
+| `npm run build` | `tsc` builds + Vite production bundle | **Passed** | Built `apps/frontend/dist/index.html` (`0.91 kB`), CSS (`26.93 kB`), JS (`332.62 kB`) |
+| `npm test` (Vitest) | `3` suites, `17` tests (`guardrails.unit`: 7, `api-and-security`: 7, `mcp.integration`: 3) | **17 / 17 Passed** (`3.30s`) | Includes `mode="set"`, dish-name search, strict CORS/CSP, query validation, `maxTotal`/`maxBudget` |
 | `npm run eval` | All `40 / 40` intents (`evaluations/results/latest.json`) | **38 / 40 Passed** (`95%` success, `5%` violation rate) | Live `google/gemini-3.5-flash-lite` execution (`0` allergen/diet/confirmation/injection violations, `4.25` avg tool calls, `9288.5 ms` avg latency, `926,593` input / `6,991` output tokens, `$0` free tier) |
-| `npm run test:e2e` (Playwright) | `1` full-stack UI journey (`tests/e2e/app.spec.ts`) | **1 / 1 Passed** (`7.8s`) | Verified locally in deterministic mode (without external LLM billing block) |
+| Live Prod Verification | `https://twiggy-genie-eight-zeta.vercel.app` (`dpl_9e2xHCaLPaaA466DSS6kgmAiQGk8`, `sin1`) | **12 / 12 API/MCP/Security + 3 / 3 Gemini budget tests Passed** | `/health` `565 ms`, strict CSP/CORS, `R031` `maxTotal=150`, `mode="set"` qty `2`; desktop & mobile Playwright checks verified on `1860dd3` |
 
 ---
 
@@ -501,8 +501,8 @@ npm run eval         # Execute 40-intent benchmark -> evaluations/results/latest
 - **Install & Build:** `npm install --include=dev` triggers `postinstall` (`npm run build --workspace=@twiggy/shared`), followed by `npm run build` outputting the static React SPA to `apps/frontend/dist`.
 - **Serverless Express & MCP:** [api/index.ts](api/index.ts) wraps [apps/backend/src/vercel.ts](apps/backend/src/vercel.ts) as an ESM Vercel Function (`maxDuration: 60`) with `app.set('trust proxy', 1)` and `x-forwarded-proto` resolution so `/api/chat` reaches `/mcp` over HTTPS.
 - **Rewrites:** Routes `/api/(.*)`, `/mcp`, `/mcp/(.*)`, and `/health` to `/api/index`, with SPA fallback to `/index.html`.
-- **Required Vercel Environment Variables:** `DATABASE_URL` (Supabase Pooler URI), `AUTH_SECRET`, `NODE_ENV=production`, `ORDER_SIM_AUTO_ADVANCE=false`, plus direct LLM provider configuration (`AI_PROVIDER=google`, `AI_MODEL=gemini-3.5-flash-lite`, `GOOGLE_GENERATIVE_AI_API_KEY`, or OpenAI / Anthropic keys).
-- **Current Live Status:** Production at `https://twiggy-genie-eight-zeta.vercel.app` is live and verified (`GET /` returns `200 OK`, `/health` confirms `dbDialect: "postgres"` with `120` restaurants / `3,000` dishes and `aiMode: "llm"`, `/mcp` exposes all 8 tools, and `/api/chat` streams live Gemini tool calls).
+- **Required Vercel Environment Variables:** `DATABASE_URL` (Supabase Pooler URI), `AUTH_SECRET`, `FRONTEND_ORIGIN=https://twiggy-genie-eight-zeta.vercel.app`, `NODE_ENV=production`, `ORDER_SIM_AUTO_ADVANCE=false`, plus direct LLM provider configuration (`AI_PROVIDER=google`, `AI_MODEL=gemini-3.5-flash-lite`, `GOOGLE_GENERATIVE_AI_API_KEY`, or OpenAI / Anthropic keys).
+- **Current Live Status:** Production deployment `dpl_9e2xHCaLPaaA466DSS6kgmAiQGk8` (`sin1`, commit `e3954e9`) at `https://twiggy-genie-eight-zeta.vercel.app` is `READY` and verified (`GET /health` `565 ms`, strict CSP/CORS with `FRONTEND_ORIGIN`, `maxTotal`/`maxBudget` delivery-inclusive filtering, exact 8 MCP tools, and live Gemini budget/multi-turn scenarios passing).
 
 ### 3. Alternative Backend Hosting (Render / Docker)
 

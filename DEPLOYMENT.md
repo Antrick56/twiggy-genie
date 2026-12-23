@@ -42,10 +42,14 @@ curl -X POST https://<your-backend>/api/eval/token \
 
 ## 3. Unified or Frontend Deployment (Vercel)
 
-`vercel.json` runs `npm install --include=dev`, builds `@twiggy/shared`, `@twiggy/backend`, and `@twiggy/frontend`, serves the Vite SPA from `apps/frontend/dist`, and rewrites `/api/*`, `/mcp`, and `/health` to the serverless Express entrypoint `api/index.ts` (if deploying the backend separately on Render/Railway instead, set `VITE_API_BASE_URL=https://<your-render-service>.onrender.com`).
+`vercel.json` runs `npm install --include=dev`, pins functions to **`sin1` (Singapore)** (co-located with Supabase `ap-southeast-1`), builds `@twiggy/shared`, `@twiggy/backend`, and `@twiggy/frontend`, serves the Vite SPA from `apps/frontend/dist`, and rewrites `/api/*`, `/mcp`, and `/health` to the serverless Express entrypoint `api/index.ts` (if deploying the backend separately on Render/Railway instead, set `VITE_API_BASE_URL=https://<your-render-service>.onrender.com`).
 
-### Current Live Deployment Status
+### Current Live Deployment & Verification Review
 
 - **Vercel Production Alias:** `https://twiggy-genie-eight-zeta.vercel.app`
-- **Frontend SPA (`GET /`):** Verified `200 OK`
-- **Backend / MCP (`/health`, `/api/*`, `/mcp`, `/api/chat`):** Verified `200 OK` against Supabase PostgreSQL (`dbDialect: "postgres"`, `120` restaurants, `3,000` dishes) and direct Google Gemini (`google/gemini-3.5-flash-lite`).
+- **Verified Deployment ID:** `dpl_9e2xHCaLPaaA466DSS6kgmAiQGk8` (`READY`, region `sin1`, commit `e3954e9`)
+- **Production Environment:** `FRONTEND_ORIGIN=https://twiggy-genie-eight-zeta.vercel.app`, `AI_PROVIDER=google`, `AI_MODEL=gemini-3.5-flash-lite`, `NODE_ENV=production`, `ORDER_SIM_AUTO_ADVANCE=false`, plus sensitive `DATABASE_URL` and `GOOGLE_GENERATIVE_AI_API_KEY`
+- **Frontend SPA (`GET /`):** Verified `200 OK` on `e3954e9` (desktop `1280×800` & mobile `390×844` Playwright checks verified on `1860dd3` with zero console/page/network errors; `e3954e9` is backend-only)
+- **Backend / MCP (`/health`, `/api/*`, `/mcp`, `/api/chat`):** Verified `200 OK` (`565 ms` `/health`, `dbDialect: "postgres"`, `120` restaurants, `3,000` dishes, `aiMode: "llm"`)
+- **Security Headers & CORS:** Verified strict CSP (`connect-src 'self' https://twiggy-genie-eight-zeta.vercel.app`, no `localhost:5173`, `frame-ancestors 'none'`) and strict CORS rejecting untrusted origins (`credentials: false`)
+- **Delivery-Inclusive Budget Verification:** Verified `R031` `/menu?maxTotal=150` excludes `₹124 + ₹29 = ₹153` Gulab Jamun, `Bengaluru` `maxBudget=150` returns `3` restaurants, MCP `get_menu(maxTotal=150)` passes, and live Gemini budget scenarios (`"a dessert under 150"`, spicy veg `< ₹300`, multi-turn `"make it two"` with `mode="set"`) pass `3 / 3`
