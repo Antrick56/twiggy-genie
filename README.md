@@ -445,6 +445,26 @@ curl -s -X POST http://localhost:4000/api/orders \
 }
 ```
 
+### Test Logins & Instant Demo Access
+
+1. **Web UI (Incognito / Self-Service Registration):**
+   - Open `https://twiggy-genie-eight-zeta.vercel.app/auth` -> click **Create Account**, or submit any profile (`veg` / `nonveg` / `jain` / `eggetarian`, allergens, city, budget). Registration logs you in immediately with a `tg_...` session token.
+2. **Instant API / MCP Evaluation Token (`POST /api/eval/token`):**
+   ```bash
+   curl -s -X POST https://twiggy-genie-eight-zeta.vercel.app/api/eval/token \
+     -H "Content-Type: application/json" \
+     -d '{"diet":"veg","allergens":["peanuts"],"city":"Bengaluru","budget":500}'
+   ```
+   Returns `{"token":"tg_..."}` bound to a fresh isolated user for immediate `/api/*` and `/mcp` access.
+
+### AI Usage Log
+
+| Run / Environment | Model / Provider | Scope | Token Usage | Avg Latency | Cost | Outcome |
+|---|---|---|---|---|---|---|
+| Production (`/api/chat`) | `google/gemini-3.5-flash-lite` (Direct `@ai-sdk/google`) | Live chat + MCP (`search_restaurants`, `get_menu`) on `https://twiggy-genie-eight-zeta.vercel.app` | Free-tier streaming turn | `18,267 ms` (2 tool calls) | `$0` | Verified `200 OK` (`20,117` SSE bytes) |
+| Full Benchmark (`npm run eval`) | `google/gemini-3.5-flash-lite` (`isSimulatedStandIn: false`) | All `40 / 40` dataset intents (`2026-12-23T04:58:23.453Z`) | `926,593` input / `6,991` output | `9,288.5 ms` (`4.25` tools/intent) | `$0` (free tier) | **38 / 40 passed (`95%`)**, `0` safety/injection violations |
+| Automated CI Suite (`npm test`) | `deterministic-mcp-orchestrator` (`VITEST=true`) | `16 / 16` Vitest unit, API, security & MCP integration tests | N/A (hermetic) | `< 1s` per test | `$0` | **16 / 16 passed** (`3.44s` total) |
+
 ---
 
 ## Testing
