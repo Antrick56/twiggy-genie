@@ -168,6 +168,7 @@ export interface GetMenuParams {
   restaurantName?: string;
   query?: string;
   maxPrice?: number;
+  maxTotal?: number;
   minSpice?: number;
   maxSpice?: number;
   vegType?: VegType;
@@ -244,7 +245,10 @@ export class CommerceService {
           if (!guard.allowed) return false;
           if (params.vegOnly && dish.vegType !== 'veg') return false;
           if (params.jainOnly && !dish.jainFriendly) return false;
-          if (params.maxBudget !== undefined && dish.price > params.maxBudget) return false;
+          if (params.maxBudget !== undefined) {
+            const estDeliveryFee = calculateDeliveryFee(dish.price, r.distanceKm ?? 3);
+            if (dish.price + estDeliveryFee > params.maxBudget) return false;
+          }
           return true;
         });
       });
@@ -259,7 +263,15 @@ export class CommerceService {
     params: GetMenuParams,
   ): Promise<{
     restaurant: Restaurant;
-    dishes: Array<Dish & { safeForUser: boolean; blockedReasons: string[]; estimatedEtaMinutes: number }>;
+    dishes: Array<
+      Dish & {
+        safeForUser: boolean;
+        blockedReasons: string[];
+        estimatedEtaMinutes: number;
+        estimatedDeliveryFee: number;
+        estimatedTotalWithDelivery: number;
+      }
+    >;
   }> {
     let restaurantRow: RestaurantRow | undefined;
     if (params.restaurantId) {
@@ -295,17 +307,22 @@ export class CommerceService {
           user.lat,
           user.lng,
         );
+        const estimatedDeliveryFee = calculateDeliveryFee(dish.price, restaurant.distanceKm ?? 3);
+        const estimatedTotalWithDelivery = dish.price + estimatedDeliveryFee;
         return {
           ...dish,
           safeForUser: guard.allowed,
           blockedReasons: guard.reasons,
           estimatedEtaMinutes: eta.totalEtaMinutes,
+          estimatedDeliveryFee,
+          estimatedTotalWithDelivery,
         };
       })
       .filter((d) => {
         if (!params.includeBlocked && !d.safeForUser) return false;
         if (params.query && !d.name.toLowerCase().includes(params.query.trim().toLowerCase())) return false;
         if (params.maxPrice !== undefined && d.price > params.maxPrice) return false;
+        if (params.maxTotal !== undefined && d.estimatedTotalWithDelivery > params.maxTotal) return false;
         if (params.minSpice !== undefined && d.spiceLevel < params.minSpice) return false;
         if (params.maxSpice !== undefined && d.spiceLevel > params.maxSpice) return false;
         if (params.vegType && d.vegType !== params.vegType) return false;

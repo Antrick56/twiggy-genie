@@ -435,5 +435,39 @@ describe('Commerce API, Auth, Confirmation Security & Order Lifecycle Tests', ()
       .send({ dishId: 'D0001', quantity: 2, mode: 'set' });
     expect(setTwo.status).toBe(200);
     expect(setTwo.body.cart.items[0].quantity).toBe(2);
+
+    // 6. Delivery-inclusive budget filtering via maxTotal on getMenu and maxBudget on searchRestaurants
+    const blrTok = (
+      await request(ctx.app)
+        .post('/api/eval/token')
+        .send({ diet: 'veg', allergens: ['tree_nut'], city: 'Bengaluru', budget: 500 })
+    ).body.token as string;
+    const r031MenuAll = await request(ctx.app)
+      .get('/api/restaurants/R031/menu')
+      .set('Authorization', `Bearer ${blrTok}`);
+    expect(r031MenuAll.status).toBe(200);
+    const gulab124 = r031MenuAll.body.dishes.find(
+      (d: { name: string; price: number }) => d.name.includes('Gulab Jamun') && d.price === 124,
+    );
+    if (gulab124) {
+      expect(gulab124.estimatedTotalWithDelivery).toBeGreaterThan(150);
+    }
+    const r031Under150 = await request(ctx.app)
+      .get('/api/restaurants/R031/menu?maxTotal=150')
+      .set('Authorization', `Bearer ${blrTok}`);
+    expect(r031Under150.status).toBe(200);
+    for (const d of r031Under150.body.dishes as Array<{ estimatedTotalWithDelivery: number }>) {
+      expect(d.estimatedTotalWithDelivery).toBeLessThanOrEqual(150);
+    }
+    const blrBudget150 = await request(ctx.app)
+      .get('/api/restaurants?city=Bengaluru&maxBudget=150')
+      .set('Authorization', `Bearer ${blrTok}`);
+    expect(blrBudget150.status).toBe(200);
+    for (const r of blrBudget150.body.restaurants as Array<{ id: string }>) {
+      const m = await request(ctx.app)
+        .get(`/api/restaurants/${r.id}/menu?maxTotal=150&includeBlocked=false`)
+        .set('Authorization', `Bearer ${blrTok}`);
+      expect(m.body.dishes.length).toBeGreaterThan(0);
+    }
   });
 });

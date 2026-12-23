@@ -192,6 +192,7 @@ export function createApiRouter(
       const querySchema = z.object({
         query: z.string().trim().min(1).max(120).optional(),
         maxPrice: z.coerce.number().int().min(1).max(100000).optional(),
+        maxTotal: z.coerce.number().int().min(1).max(100000).optional(),
         minSpice: z.coerce.number().int().min(0).max(5).optional(),
         maxSpice: z.coerce.number().int().min(0).max(5).optional(),
         vegType: z.enum(['veg', 'egg', 'nonveg']).optional(),
@@ -212,6 +213,7 @@ export function createApiRouter(
         restaurantId: String(req.params.id),
         query: qp.query,
         maxPrice: qp.maxPrice,
+        maxTotal: qp.maxTotal,
         minSpice: qp.minSpice,
         maxSpice: qp.maxSpice,
         vegType: qp.vegType,
