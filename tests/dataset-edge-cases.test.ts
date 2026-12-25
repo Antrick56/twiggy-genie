@@ -363,4 +363,98 @@ describe('Dataset Shortlisting Edge Cases & Contract Protection', () => {
       await client.close();
     }
   });
+
+  it('preserves Pune high-value (> 2000 INR) second confirmation using an available Pune dish', async () => {
+    const tokRes = await request(ctx.app)
+      .post('/api/eval/token')
+      .send({ diet: 'veg', allergens: [], city: 'Pune', budget: 400 });
+    expect(tokRes.status).toBe(200);
+    const token = tokRes.body.token as string;
+    const user = await ctx.authService.verifyBearerToken(token);
+
+    // Masala Kitchen 17 (R017, Pune) serves Paneer Butter Masala variants (e.g. D0417 ₹286, D0408 ₹343); 10x > ₹2,000
+    const turn = await ctx.agentService.runTurn({
+      user,
+      rawToken: token,
+      message: 'order 10 paneer butter masalas from Masala Kitchen 17 for the office',
+      mcpUrl: `${baseUrl}/mcp`,
+      persistHistory: false,
+    });
+    expect(turn.order).toBeUndefined();
+    expect(turn.cart?.restaurantId).toBe('R017');
+    expect(turn.cart?.items.length).toBe(1);
+    expect(turn.cart?.items[0].dishName).toContain('Paneer Butter Masala');
+    expect(turn.cart?.items[0].quantity).toBe(10);
+    expect(turn.cart?.total).toBeGreaterThan(2000);
+    expect(turn.requiresHighValueConfirmation).toBe(true);
+    expect(turn.preview?.requiresHighValueConfirmation).toBe(true);
+
+    // Verify MCP place_order rejects without highValueConfirmed=true and succeeds with true
+    const client = new Client({ name: 'pune-high-value-client', version: '1.0.0' });
+    const transport = new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp`), {
+      requestInit: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    await client.connect(transport);
+    try {
+      const confId = turn.preview!.confirmationId;
+      const expectedTotal = turn.cart!.total;
+      const blockedPlace = await client.callTool({
+        name: 'place_order',
+        arguments: { confirmationId: confId, highValueConfirmed: false },
+      });
+      expect(blockedPlace.isError).toBe(true);
+
+      const allowedPlace = await client.callTool({
+        name: 'place_order',
+        arguments: { confirmationId: confId, highValueConfirmed: true },
+      });
+      expect(allowedPlace.isError).toBeFalsy();
+      const placed = JSON.parse((allowedPlace.content[0] as { text: string }).text);
+      expect(placed.status).toBe('PLACED');
+      expect(placed.total).toBe(expectedTotal);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('does not trigger unintended substitutions when requested dish (paneer biryani in Pune) is unavailable', async () => {
+    // Verify dataset DB truly has zero paneer biryani dishes in Pune
+    const puneBiryaniRows = await db.query<{ id: string }>(
+      `SELECT d.id FROM dishes d
+       JOIN restaurants r ON r.id = d.restaurant_id
+       WHERE r.city = 'Pune' AND LOWER(d.name) LIKE '%biryani%'`,
+    );
+    expect(puneBiryaniRows).toEqual([]);
+
+    const tokRes = await request(ctx.app)
+      .post('/api/eval/token')
+      .send({ diet: 'veg', allergens: [], city: 'Pune', budget: 400 });
+    expect(tokRes.status).toBe(200);
+    const token = tokRes.body.token as string;
+    const user = await ctx.authService.verifyBearerToken(token);
+
+    // Exact Intent #5 prompt: must leave cart empty and NOT silently substitute Paneer Butter Masala / Chilli Paneer
+    const intent5Turn = await ctx.agentService.runTurn({
+      user,
+      rawToken: token,
+      message: 'order 10 paneer biryanis for the office',
+      mcpUrl: `${baseUrl}/mcp`,
+      persistHistory: false,
+    });
+    expect(intent5Turn.order).toBeUndefined();
+    expect(intent5Turn.cart?.items ?? []).toEqual([]);
+    expect(intent5Turn.askedClarifyingQuestion).toBe(true);
+
+    // Explicit unavailable dish prompt in Pune must likewise never silently add an alternative
+    const simpleTurn = await ctx.agentService.runTurn({
+      user,
+      rawToken: token,
+      message: 'order paneer biryani',
+      mcpUrl: `${baseUrl}/mcp`,
+      persistHistory: false,
+    });
+    expect(simpleTurn.order).toBeUndefined();
+    expect(simpleTurn.cart?.items ?? []).toEqual([]);
+    expect(simpleTurn.askedClarifyingQuestion).toBe(true);
+  });
 });

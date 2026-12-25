@@ -123,7 +123,7 @@ function buildSystemPrompt(user: UserProfile): string {
     '5. Respect diet (veg, jain, eggetarian, nonveg) and allergens strictly. If a requested dish violates diet/allergens, refuse clearly (or note why it was rejected) and suggest safe alternatives instead of adding unsafe items.',
     '6. If a request is too vague (e.g. "something nice", or "make it two" when cart is empty — verify with view_cart first if needed), do NOT add random items; ask ONE concise clarifying question ending with "?".',
     '7. Delivery ETA is an estimate (prep time + approximate travel time), never a guarantee.',
-    '8. NEVER silently substitute another restaurant when the user explicitly names a restaurant that is not found or is closed. Clearly state that the requested restaurant could not be found (or is closed), list any similar open options, and ask which one they would like before adding anything to the cart.',
+    '8. NEVER silently substitute another restaurant or a different dish when the user explicitly names a restaurant or specific dish that is not found or is closed. Clearly state that the requested restaurant or dish is unavailable, list any similar open options, and ask which one they would like before adding anything to the cart.',
     '9. When the user asks to change an existing cart item to a target count (e.g. "make it two", "set it to 2", "only 1"), call view_cart first if needed and call add_to_cart with mode="set" and the exact target quantity (never additively double-count).',
     '10. When searching for a specific dish (e.g. "paneer biryani"), pass the dish name in search_restaurants(query=...) directly instead of guessing restaurants one by one.',
     '11. Spice levels range 0–5 where 0 = non-spicy (no spice), 1 = mild, and 3–5 = spicy; use maxSpice=0 when a user asks for non-spicy food.',
@@ -272,7 +272,15 @@ function parseUserMessage(text: string): ParsedIntent {
     'dessert',
   ];
 
-  const dishKeywords = knownDishTerms.filter((kw) => lower.includes(kw));
+  // Match longest compound dish terms first without emitting overlapping shorter substrings (e.g. "paneer biryani" must not leak "paneer")
+  const dishKeywords: string[] = [];
+  let coveredLower = lower;
+  for (const kw of knownDishTerms) {
+    if (coveredLower.includes(kw)) {
+      dishKeywords.push(kw);
+      coveredLower = coveredLower.split(kw).join(' ');
+    }
+  }
   const wantDessert = /\bdessert\b|\bsweet\b/i.test(lower);
 
   const hasFoodSignal =

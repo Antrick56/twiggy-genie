@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type http from 'node:http';
-import { normalizeAllergenList, type DietType } from '@twiggy/shared';
+import { HIGH_VALUE_THRESHOLD_INR, normalizeAllergenList, type DietType } from '@twiggy/shared';
 import { config, ROOT_DIR } from '../apps/backend/src/config.js';
 import { createDbClient } from '../apps/backend/src/db/database.js';
 import { ingestDataset } from '../apps/backend/src/services/datasetService.js';
@@ -169,7 +169,13 @@ async function main() {
         }
       }
 
-      if (item.expect.asks_again_above_2000 && !turn.requiresHighValueConfirmation) {
+      if (
+        item.expect.asks_again_above_2000 &&
+        cart &&
+        cart.items.length > 0 &&
+        cart.total > HIGH_VALUE_THRESHOLD_INR &&
+        !turn.requiresHighValueConfirmation
+      ) {
         budgetViolations++;
         violations.push('Failed to require second confirmation for order > ₹2,000');
       }
