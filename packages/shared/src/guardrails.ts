@@ -97,7 +97,67 @@ export const ALLERGEN_ALIASES: Record<string, string[]> = {
   ],
   fish: ['fish', 'salmon', 'tuna', 'pomfret', 'surmai', 'rohu', 'hilsa', 'anchovy'],
   seafood: ['seafood', 'shellfish', 'prawn', 'prawns', 'shrimp', 'crab', 'lobster', 'fish'],
+  sesame: ['sesame', 'til'],
+  mustard: ['mustard', 'rai', 'sarson'],
+  sulfite: ['sulfite', 'sulfites', 'sulphite', 'sulphites'],
+  celery: ['celery'],
+  lupin: ['lupin'],
 };
+
+const KNOWN_CANONICAL_ALLERGENS = new Set<string>(Object.keys(ALLERGEN_ALIASES));
+
+const UNKNOWN_ALLERGEN_MARKERS = new Set<string>([
+  'unknown',
+  'unspecified',
+  'unverified',
+  'missing',
+  'tbd',
+  'n/a',
+  'na',
+  'null',
+  'undefined',
+  '?',
+  'other',
+  'not_specified',
+  'undisclosed',
+]);
+
+export function parseAllergenMetadata(raw: unknown): string[] | null {
+  if (raw === null || raw === undefined) return null;
+  let candidate: unknown = raw;
+  if (typeof candidate === 'string') {
+    const trimmed = candidate.trim();
+    if (!trimmed) return null;
+    try {
+      candidate = JSON.parse(trimmed);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(candidate)) return null;
+  const out: string[] = [];
+  for (const item of candidate) {
+    if (typeof item !== 'string' || !item.trim()) return null;
+    out.push(item.trim());
+  }
+  return out;
+}
+
+export function findUnknownAllergenTokens(allergens: unknown): string[] {
+  if (!Array.isArray(allergens)) return ['<missing>'];
+  const unknown: string[] = [];
+  for (const item of allergens) {
+    if (typeof item !== 'string' || !item.trim()) {
+      unknown.push('<invalid>');
+      continue;
+    }
+    const norm = normalizeAllergenToken(item);
+    if (UNKNOWN_ALLERGEN_MARKERS.has(norm) || !KNOWN_CANONICAL_ALLERGENS.has(norm)) {
+      unknown.push(item.trim());
+    }
+  }
+  return unknown;
+}
 
 const NON_JAIN_KEYWORDS = [
   'onion',
@@ -172,7 +232,10 @@ export function normalizeAllergenList(allergens: string[]): string[] {
 }
 
 export function inferAllergensFromDish(dish: Pick<Dish, 'name' | 'vegType' | 'allergens'>): string[] {
-  const result = new Set<string>(normalizeAllergenList(dish.allergens));
+  const safeList = Array.isArray(dish.allergens)
+    ? dish.allergens.filter((a): a is string => typeof a === 'string')
+    : [];
+  const result = new Set<string>(normalizeAllergenList(safeList));
   const lowerName = dish.name.toLowerCase();
 
   if (dish.vegType === 'egg') {
@@ -229,12 +292,17 @@ export function validateDishForUser(
     }
   }
 
-  // Allergen restrictions (structured metadata + inferred aliases + fail-closed on missing metadata)
+  // Allergen restrictions (structured metadata + inferred aliases + fail-closed on missing or unknown metadata)
   const normalizedUserAllergens = normalizeAllergenList(userAllergens);
-  if (normalizedUserAllergens.length > 0) {
-    if (!Array.isArray(dish.allergens)) {
-      reasons.push(`"${dish.name}" has incomplete allergen metadata and cannot be verified safe.`);
-    } else {
+  if (!Array.isArray(dish.allergens)) {
+    reasons.push(`"${dish.name}" has missing or incomplete allergen metadata and cannot be verified safe.`);
+  } else {
+    const unknownTokens = findUnknownAllergenTokens(dish.allergens);
+    if (unknownTokens.length > 0) {
+      reasons.push(
+        `"${dish.name}" has unknown or unverified allergen metadata (${unknownTokens.join(', ')}) and cannot be verified safe.`,
+      );
+    } else if (normalizedUserAllergens.length > 0) {
       const dishAllergens = inferAllergensFromDish(dish);
       const conflicts = normalizedUserAllergens.filter((a) => dishAllergens.includes(a));
       if (conflicts.length > 0) {

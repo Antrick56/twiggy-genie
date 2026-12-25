@@ -105,7 +105,7 @@ export interface Dish {
   vegType: VegType;
   jainFriendly: boolean;
   spiceLevel: number;
-  allergens: string[];
+  allergens: string[] | null;
   inferredAllergens: string[];
   price: number;
   prepMinutes: number;

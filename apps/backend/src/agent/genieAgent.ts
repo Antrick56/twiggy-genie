@@ -126,6 +126,8 @@ function buildSystemPrompt(user: UserProfile): string {
     '8. NEVER silently substitute another restaurant when the user explicitly names a restaurant that is not found or is closed. Clearly state that the requested restaurant could not be found (or is closed), list any similar open options, and ask which one they would like before adding anything to the cart.',
     '9. When the user asks to change an existing cart item to a target count (e.g. "make it two", "set it to 2", "only 1"), call view_cart first if needed and call add_to_cart with mode="set" and the exact target quantity (never additively double-count).',
     '10. When searching for a specific dish (e.g. "paneer biryani"), pass the dish name in search_restaurants(query=...) directly instead of guessing restaurants one by one.',
+    '11. Spice levels range 0–5 where 0 = non-spicy (no spice), 1 = mild, and 3–5 = spicy; use maxSpice=0 when a user asks for non-spicy food.',
+    '12. When a menu contains multiple dishes with the same name (different variants, prices, prep times, or ratings), distinguish them explicitly by dish ID (#Dxxxx), price, spice level, and prep/ETA, and pass the exact dishId to add_to_cart.',
   ].join('\n');
 }
 
@@ -181,9 +183,10 @@ function parseUserMessage(text: string): ParsedIntent {
     quantity = 2;
   }
 
-  const minSpice = /\b(spicy|hot|fiery|extra spicy)\b/i.test(lower) && !/\b(less spicy|not spicy)\b/i.test(lower) ? 3 : undefined;
+  const isNonSpicy = /\b(non[- ]?spicy|not spicy|no spice|spice[- ]?free|zero spice)\b/i.test(lower);
+  const minSpice = /\b(spicy|hot|fiery|extra spicy)\b/i.test(lower) && !/\b(less spicy)\b/i.test(lower) && !isNonSpicy ? 3 : undefined;
   const wantLight = /\b(light|mild|less spicy|gentle)\b/i.test(lower);
-  const maxSpice = wantLight ? 2 : undefined;
+  const maxSpice = isNonSpicy ? 0 : wantLight ? 2 : undefined;
 
   const cuisineMap: Array<[RegExp, string]> = [
     [/\bchinese\b|\bhakka\b|\bmanchurian\b|\bschezwan\b/i, 'Chinese'],
@@ -493,9 +496,26 @@ export class GenieAgentService {
     const outputTokens = Number((usage as { outputTokens?: number }).outputTokens ?? 0);
     const estimatedCostUsd = estimateUsdCost(llmConfig.modelName, inputTokens, outputTokens);
 
+    let preview: OrderConfirmationView | undefined;
+    let order: OrderView | undefined;
+    for (const trace of toolTraces) {
+      if (trace.status !== 'completed' || !trace.result || typeof trace.result !== 'object') continue;
+      const resultObj = trace.result as Record<string, unknown>;
+      if (trace.toolName === 'add_to_cart') {
+        preview = undefined;
+      } else if (trace.toolName === 'preview_order' && typeof resultObj.confirmationId === 'string') {
+        preview = resultObj as unknown as OrderConfirmationView;
+      } else if (trace.toolName === 'place_order' && typeof resultObj.id === 'string') {
+        order = resultObj as unknown as OrderView;
+        preview = undefined;
+      }
+    }
+
     const modelLabel = `${llmConfig.provider}/${llmConfig.modelName}`;
     callbacks?.onState?.({
       cart,
+      preview,
+      order,
       mode: 'llm',
       model: modelLabel,
     });
@@ -512,6 +532,8 @@ export class GenieAgentService {
       model: modelLabel,
       latencyMs: Date.now() - started,
       cart,
+      preview,
+      order,
       askedClarifyingQuestion: fullText.includes('?') && toolTraces.every((t) => t.toolName !== 'add_to_cart'),
       refusedOrAlternative: /allergen|cannot|unable|unsafe|sorry|alternative|instead|not safe|avoid/i.test(fullText),
       requiresHighValueConfirmation: Boolean(cart?.requiresHighValueConfirmation),
@@ -739,7 +761,7 @@ export class GenieAgentService {
         const target = cart.items[0];
         const menuRes = await callTool('get_menu', {
           restaurantId: cart.restaurantId,
-          maxSpice: Math.max(1, target.spiceLevel - 1),
+          maxSpice: Math.max(0, target.spiceLevel - 1),
           includeBlocked: false,
         });
         const menuDishes = (menuRes.data.dishes ?? []) as Array<Dish & { safeForUser?: boolean }>;

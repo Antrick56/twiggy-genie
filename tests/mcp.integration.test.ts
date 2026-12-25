@@ -190,4 +190,28 @@ describe('MCP Streamable HTTP Server & Agent Integration Tests', () => {
     });
     expect(t4.order?.status).toBe('PLACED');
   });
+
+  it('swaps spice_level=1 dish down to spice_level=0 non-spicy over Streamable HTTP MCP', async () => {
+    const tokRes = await request(ctx.app)
+      .post('/api/eval/token')
+      .send({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru', budget: 900 });
+    expect(tokRes.status).toBe(200);
+    const token = tokRes.body.token as string;
+    const user = await ctx.authService.verifyBearerToken(token);
+
+    const addMild = await request(ctx.app)
+      .post('/api/cart/items')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ dishId: 'D0019', quantity: 1 });
+    expect(addMild.status).toBe(200);
+
+    const swapRes = await ctx.agentService.runTurn({
+      user,
+      rawToken: token,
+      message: 'swap it for something less spicy',
+      mcpUrl: `${baseUrl}/mcp`,
+    });
+    expect(swapRes.cart?.items.length).toBe(1);
+    expect(swapRes.cart?.items[0].spiceLevel).toBe(0);
+  });
 });

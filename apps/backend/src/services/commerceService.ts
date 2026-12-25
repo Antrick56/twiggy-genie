@@ -5,6 +5,7 @@ import {
   canTransitionOrderStatus,
   estimateTravelAndEta,
   inferAllergensFromDish,
+  parseAllergenMetadata,
   requiresHighValueConfirmation,
   sanitizeCatalogText,
   validateDishForUser,
@@ -110,7 +111,7 @@ function mapRestaurant(row: RestaurantRow, user?: UserProfile, minPrepMinutes = 
 }
 
 function mapDish(row: DishRow): Dish {
-  const allergens = parseJsonField<string[]>(row.allergens, []);
+  const allergens = parseAllergenMetadata(row.allergens);
   const dish: Dish = {
     id: row.id,
     restaurantId: row.restaurant_id,
@@ -392,10 +393,11 @@ export class CommerceService {
     const items: CartItemView[] = rows.map((r) => {
       const unitPrice = Number(r.price);
       const quantity = Number(r.quantity);
+      const parsedAllergens = parseAllergenMetadata(r.allergens);
       const dishAllergens = inferAllergensFromDish({
         name: r.name,
         vegType: r.veg_type,
-        allergens: parseJsonField<string[]>(r.allergens, []),
+        allergens: parsedAllergens,
       });
       return {
         id: r.cart_item_id,

@@ -402,9 +402,15 @@ export function GenieAppPage() {
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium text-[#1C1B18]">{item.dishName}</div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#5F5B53]">
+                      <span className="font-mono text-[10px] text-[#8A857C]">#{item.dishId}</span>
+                      <span>·</span>
                       <span className="uppercase">{item.vegType}</span>
                       <span>·</span>
                       <span>₹{item.unitPrice}</span>
+                      <span>·</span>
+                      <span>{item.spiceLevel === 0 ? 'No spice' : `Spice ${item.spiceLevel}/5`}</span>
+                      <span>·</span>
+                      <span>~{item.prepMinutes}m</span>
                       {item.jainFriendly && (
                         <span className="rounded bg-[#EAF3EE] px-1.5 py-0.5 text-[10px] font-medium text-[#1B6B4A]">
                           Jain
@@ -779,9 +785,11 @@ export function GenieAppPage() {
                                 </span>
                               )}
                               <span className="inline-flex items-center gap-0.5">
-                                <Flame className="h-3 w-3 text-amber-600" /> {d.spiceLevel}/5
+                                <Flame className="h-3 w-3 text-amber-600" />{' '}
+                                {d.spiceLevel === 0 ? '0/5 (Non-spicy)' : `${d.spiceLevel}/5`}
                               </span>
                               <span>~{d.estimatedEtaMinutes}m</span>
+                              <span>★ {d.rating.toFixed(1)}</span>
                             </div>
                             {d.inferredAllergens.length > 0 && (
                               <div className="mt-1.5 text-[11px] text-[#5F5B53]">

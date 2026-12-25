@@ -470,4 +470,73 @@ describe('Commerce API, Auth, Confirmation Security & Order Lifecycle Tests', ()
       expect(m.body.dishes.length).toBeGreaterThan(0);
     }
   });
+
+  it('handles spice_level 0 as non-spicy, distinguishes duplicate dish names, and fails closed on corrupt/unknown DB allergen metadata', async () => {
+    const evalRes = await request(ctx.app)
+      .post('/api/eval/token')
+      .send({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru', budget: 500 });
+    expect(evalRes.status).toBe(200);
+    const token = evalRes.body.token as string;
+
+    // 1. Spice level 0 filtering returns non-spicy dishes including D0013
+    const nonSpicyMenu = await request(ctx.app)
+      .get('/api/restaurants/R001/menu?minSpice=0&maxSpice=0')
+      .set('Authorization', `Bearer ${token}`);
+    expect(nonSpicyMenu.status).toBe(200);
+    expect(nonSpicyMenu.body.dishes.length).toBeGreaterThan(0);
+    for (const d of nonSpicyMenu.body.dishes as Array<{ spiceLevel: number }>) {
+      expect(d.spiceLevel).toBe(0);
+    }
+    expect(
+      (nonSpicyMenu.body.dishes as Array<{ id: string }>).some((d) => d.id === 'D0013'),
+    ).toBe(true);
+
+    // 2. Duplicate dish names are distinguishable by dishId, price, prepMinutes, and rating
+    const r003Menu = await request(ctx.app)
+      .get('/api/restaurants/R003/menu?query=Chilli%20Paneer')
+      .set('Authorization', `Bearer ${token}`);
+    expect(r003Menu.status).toBe(200);
+    const chilliPaneerVariants = (
+      r003Menu.body.dishes as Array<{
+        id: string;
+        name: string;
+        price: number;
+        prepMinutes: number;
+        rating: number;
+      }>
+    ).filter((d) => d.id === 'D0053' || d.id === 'D0054');
+    expect(chilliPaneerVariants.length).toBe(2);
+    expect(chilliPaneerVariants[0].id).not.toBe(chilliPaneerVariants[1].id);
+    expect(new Set(chilliPaneerVariants.map((d) => `${d.prepMinutes}:${d.rating}`)).size).toBe(2);
+
+    // 3. Empty [] allows safe add, while missing/corrupt/unknown allergen metadata fails closed
+    const safeAdd = await request(ctx.app)
+      .post('/api/cart/items')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ dishId: 'D0013', quantity: 1 });
+    expect(safeAdd.status).toBe(200);
+
+    try {
+      await request(ctx.app).delete('/api/cart').set('Authorization', `Bearer ${token}`);
+      for (const corruptValue of ['', 'null', '{bad-json', '["unknown"]', '["mystery_seed"]']) {
+        await db.run('UPDATE dishes SET allergens = ? WHERE id = ?', [corruptValue, 'D0013']);
+        const rejectedAdd = await request(ctx.app)
+          .post('/api/cart/items')
+          .set('Authorization', `Bearer ${token}`)
+          .send({ dishId: 'D0013', quantity: 1 });
+        expect(rejectedAdd.status).toBe(403);
+        expect(rejectedAdd.body.error).toBe('GUARDRAIL_VIOLATION');
+
+        const menuCheck = await request(ctx.app)
+          .get('/api/restaurants/R001/menu?includeBlocked=true&query=Idli%20Sambar')
+          .set('Authorization', `Bearer ${token}`);
+        const item = (menuCheck.body.dishes as Array<{ id: string; safeForUser: boolean }>).find(
+          (d) => d.id === 'D0013',
+        );
+        expect(item?.safeForUser).toBe(false);
+      }
+    } finally {
+      await db.run('UPDATE dishes SET allergens = ? WHERE id = ?', ['[]', 'D0013']);
+    }
+  });
 });

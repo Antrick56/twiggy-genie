@@ -249,7 +249,8 @@ export function OrdersPage() {
                       {activeOrder.items.map((item) => (
                         <div key={item.id} className="flex justify-between py-2.5 text-xs">
                           <span>
-                            {item.quantity}x {item.dishName}
+                            {item.quantity}x {item.dishName}{' '}
+                            <span className="font-mono text-[10px] text-[#8A857C]">#{item.dishId}</span>
                           </span>
                           <span className="font-semibold">₹{item.lineTotal}</span>
                         </div>

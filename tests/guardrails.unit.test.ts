@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   canTransitionOrderStatus,
+  findUnknownAllergenTokens,
   inferAllergensFromDish,
   normalizeAllergenList,
+  parseAllergenMetadata,
   requiresHighValueConfirmation,
   sanitizeCatalogText,
   validateDishForUser,
@@ -116,5 +118,55 @@ describe('Guardrails & Business Logic Unit Tests', () => {
     expect(canTransitionOrderStatus('PLACED', 'DELIVERED')).toBe(false);
     expect(canTransitionOrderStatus('PREPARING', 'CANCELLED')).toBe(false);
     expect(canTransitionOrderStatus('OUT_FOR_DELIVERY', 'DELIVERED')).toBe(true);
+  });
+
+  it('distinguishes empty [] allergen arrays from missing/null/corrupt/unknown metadata and fails closed', () => {
+    expect(parseAllergenMetadata([])).toEqual([]);
+    expect(parseAllergenMetadata('[]')).toEqual([]);
+    expect(parseAllergenMetadata(null)).toBeNull();
+    expect(parseAllergenMetadata(undefined)).toBeNull();
+    expect(parseAllergenMetadata('')).toBeNull();
+    expect(parseAllergenMetadata('null')).toBeNull();
+    expect(parseAllergenMetadata('{not json')).toBeNull();
+    expect(parseAllergenMetadata('{}')).toBeNull();
+    expect(parseAllergenMetadata('[null]')).toBeNull();
+    expect(parseAllergenMetadata(['peanut', 42])).toBeNull();
+
+    expect(findUnknownAllergenTokens(['peanut', 'gluten', 'sesame'])).toEqual([]);
+    expect(findUnknownAllergenTokens(['unknown'])).toEqual(['unknown']);
+    expect(findUnknownAllergenTokens(['mystery_spice'])).toEqual(['mystery_spice']);
+
+    // Verified [] allows safe dishes for allergic users
+    const safeEmpty = validateDishForUser(
+      { name: 'Idli Sambar (Regular)', vegType: 'veg', jainFriendly: true, allergens: [], isAvailable: true },
+      'veg',
+      ['peanut'],
+    );
+    expect(safeEmpty.allowed).toBe(true);
+
+    // Null or unknown allergen metadata fails closed EVEN when user declares zero allergens
+    for (const badAllergens of [null, ['unknown'], ['unspecified'], ['n/a'], ['mystery_additive']]) {
+      const blocked = validateDishForUser(
+        {
+          name: 'Plain Steamed Rice',
+          vegType: 'veg',
+          jainFriendly: true,
+          allergens: badAllergens as unknown as string[] | null,
+          isAvailable: true,
+        },
+        'veg',
+        [],
+      );
+      expect(blocked.allowed).toBe(false);
+    }
+
+    // inferAllergensFromDish must safely handle null/non-array allergens without throwing
+    expect(
+      inferAllergensFromDish({
+        name: 'Paneer Tikka',
+        vegType: 'veg',
+        allergens: null,
+      }),
+    ).toContain('dairy');
   });
 });
