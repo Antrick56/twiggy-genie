@@ -146,17 +146,48 @@ export async function ingestDataset(db: DbClient, datasetDir = config.datasetDir
     dishes.push(parsed.data);
   });
 
-  // Compare JSON vs CSV parity when CSV files exist
+  // Compare JSON vs CSV parity across all fields when CSV files exist
   let csvParityVerified = false;
   if (fs.existsSync(restaurantsCsvPath) && fs.existsSync(dishesCsvPath)) {
     const rCsv = parseSimpleCsv(fs.readFileSync(restaurantsCsvPath, 'utf-8'));
     const dCsv = parseSimpleCsv(fs.readFileSync(dishesCsvPath, 'utf-8'));
     const rMatch =
       rCsv.length === restaurants.length &&
-      restaurants.every((r, i) => rCsv[i]?.id === r.id && rCsv[i]?.name === r.name);
+      restaurants.every((r, i) => {
+        const c = rCsv[i];
+        return (
+          c?.id === r.id &&
+          c?.name === r.name &&
+          c?.city === r.city &&
+          c?.cuisine === r.cuisine &&
+          c?.description === r.description &&
+          Number(c?.lat) === r.lat &&
+          Number(c?.lng) === r.lng &&
+          Number(c?.rating) === r.rating &&
+          c?.open_hours === r.open_hours &&
+          (c?.is_open === 'True' || c?.is_open === 'true' || c?.is_open === '1') === r.is_open &&
+          Number(c?.price_band) === r.price_band
+        );
+      });
     const dMatch =
       dCsv.length === dishes.length &&
-      dishes.every((d, i) => dCsv[i]?.id === d.id && Number(dCsv[i]?.price) === d.price);
+      dishes.every((d, i) => {
+        const c = dCsv[i];
+        const csvAllergens = c?.allergens ? c.allergens.split(';').filter(Boolean) : [];
+        return (
+          c?.id === d.id &&
+          c?.restaurant_id === d.restaurant_id &&
+          c?.name === d.name &&
+          c?.veg_type === d.veg_type &&
+          (c?.jain_friendly === 'True' || c?.jain_friendly === 'true' || c?.jain_friendly === '1') === d.jain_friendly &&
+          Number(c?.spice_level) === d.spice_level &&
+          csvAllergens.length === d.allergens.length &&
+          csvAllergens.every((a, idx) => a === d.allergens[idx]) &&
+          Number(c?.price) === d.price &&
+          Number(c?.prep_minutes) === d.prep_minutes &&
+          Number(c?.rating) === d.rating
+        );
+      });
     csvParityVerified = rMatch && dMatch;
   }
 

@@ -292,7 +292,7 @@ export class CommerceService {
 
     const restaurant = mapRestaurant(restaurantRow, user);
     const dishRows = await this.db.query<DishRow>(
-      'SELECT * FROM dishes WHERE restaurant_id = ? ORDER BY rating DESC, price ASC',
+      'SELECT * FROM dishes WHERE restaurant_id = ? ORDER BY rating DESC, price ASC, id ASC',
       [restaurant.id],
     );
 
@@ -381,7 +381,7 @@ export class CommerceService {
        FROM cart_items ci
        JOIN dishes d ON d.id = ci.dish_id
        WHERE ci.cart_id = ?
-       ORDER BY d.name ASC`,
+       ORDER BY d.name ASC, ci.dish_id ASC`,
       [cart.id],
     );
 

@@ -183,10 +183,19 @@ function parseUserMessage(text: string): ParsedIntent {
     quantity = 2;
   }
 
-  const isNonSpicy = /\b(non[- ]?spicy|not spicy|no spice|spice[- ]?free|zero spice)\b/i.test(lower);
-  const minSpice = /\b(spicy|hot|fiery|extra spicy)\b/i.test(lower) && !/\b(less spicy)\b/i.test(lower) && !isNonSpicy ? 3 : undefined;
+  const explicitSpiceMatch = lower.match(/\bspice(?:\s*level)?\s*[:=]?\s*([0-5])\b/i);
+  const explicitSpice = explicitSpiceMatch ? Number(explicitSpiceMatch[1]) : undefined;
+  const isNonSpicy =
+    explicitSpice === 0 ||
+    /\b(non[- ]?spicy|not spicy|no spice|spice[- ]?free|zero spice)\b/i.test(lower);
+  const minSpice =
+    explicitSpice !== undefined && explicitSpice > 0
+      ? explicitSpice
+      : /\b(spicy|hot|fiery|extra spicy)\b/i.test(lower) && !/\b(less spicy)\b/i.test(lower) && !isNonSpicy
+        ? 3
+        : undefined;
   const wantLight = /\b(light|mild|less spicy|gentle)\b/i.test(lower);
-  const maxSpice = isNonSpicy ? 0 : wantLight ? 2 : undefined;
+  const maxSpice = explicitSpice !== undefined ? explicitSpice : isNonSpicy ? 0 : wantLight ? 2 : undefined;
 
   const cuisineMap: Array<[RegExp, string]> = [
     [/\bchinese\b|\bhakka\b|\bmanchurian\b|\bschezwan\b/i, 'Chinese'],
@@ -273,6 +282,8 @@ function parseUserMessage(text: string): ParsedIntent {
     maxTotal !== undefined ||
     maxEtaMinutes !== undefined ||
     minSpice !== undefined ||
+    maxSpice !== undefined ||
+    isNonSpicy ||
     wantLight ||
     /\b(lunch|dinner|breakfast|food|meal|eat|hungry|jain|veg|vegetarian|gluten)\b/i.test(lower);
 
